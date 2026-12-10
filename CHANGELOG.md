@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- The kit-drawn set (`--tag=docket-kit`) passes tey/standards' `ui.action-group` check in a kit app: `DocketRunDialog`'s Download and View, `DocketRunModal`'s footer actions and a `DocketRunsList` row's output and help links now sit in the kit's `ActionGroup` instead of a plain `div`, `span` or slot, so the gap between the dialog's and the modal's buttons is the kit's 12px. Re-publish with `php artisan vendor:publish --tag=docket-kit --force`; it needs tey/kit 0.21 or later, which has `ActionGroup`. (#90)
+
 ## [0.8.0] - 2026-12-10
 
 Features affected: the published Vue components, run polling and streaming, stale runs, and apps on immutable dates.
