@@ -1,8 +1,10 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
@@ -16,6 +18,7 @@ use Tey\Docket\Tests\Fixtures\ReadOnlyRunPolicy;
 use Tey\Docket\Tests\Fixtures\User;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\artisan;
 use function Pest\Laravel\freezeTime;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
@@ -131,6 +134,27 @@ it('fails a stale run when it is read, with no scheduler, and only once', functi
         ->and(Docket::find($run->token)?->error)->toBe(['code' => 'run.stalled', 'params' => []]);
     Event::assertDispatchedTimes(RunFinished::class, 1);
 });
+
+it('fails stale runs and lists runs when the app uses immutable dates', function (string $via) {
+    Date::use(CarbonImmutable::class);
+    try {
+        freezeTime();
+        $run = Run::create(['name' => 'stale', 'status' => RunStatus::Queued, 'stale_after' => 600, 'initiator_type' => User::class, 'initiator_id' => '1']);
+        expect($run->refresh()->getAttribute('last_report_at'))->toBeInstanceOf(CarbonImmutable::class);
+        travel(11)->minutes();
+
+        if ($via === 'prune') {
+            artisan('docket:prune --stale')->assertSuccessful();
+        } else {
+            getJson('/docket/runs/'.$run->token)->assertOk();
+        }
+        getJson('/docket/runs?name=stale')->assertOk();
+
+        expect($run->refresh()->error)->toBe(['code' => 'run.stalled', 'params' => []]);
+    } finally {
+        Date::useDefault();
+    }
+})->with(['docket:prune --stale' => 'prune', 'a poll' => 'poll']);
 
 it('honours a replacement policy and rechecks revoked access before throttling', function () {
     Gate::policy(Run::class, ReadOnlyRunPolicy::class);

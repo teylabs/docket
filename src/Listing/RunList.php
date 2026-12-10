@@ -2,6 +2,7 @@
 
 namespace Tey\Docket\Listing;
 
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
@@ -210,7 +211,7 @@ class RunList
      *
      * @return array<string, mixed>
      */
-    public function row(Run $run, ?int $linger = null, ?Carbon $now = null, ?Authenticatable $viewer = null): array
+    public function row(Run $run, ?int $linger = null, ?CarbonInterface $now = null, ?Authenticatable $viewer = null): array
     {
         $now ??= now();
         $linger ??= config()->integer('docket.runs.linger_seconds', 30);
@@ -370,7 +371,7 @@ class RunList
         return is_object($policy) && $policy::class === RunPolicy::class;
     }
 
-    private static function time(Carbon $time): string
+    private static function time(CarbonInterface $time): string
     {
         return $time->copy()->utc()->format('Y-m-d\TH:i:s\Z');
     }

@@ -2,7 +2,7 @@
 
 namespace Tey\Docket\Dispatch;
 
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 use Tey\Docket\Run;
 use Tey\Docket\RunStatus;
 
@@ -24,7 +24,7 @@ class Staleness
         $reported = $run->getAttribute('last_report_at');
         $seconds = $run->stale_after ?? config()->integer('docket.stale_after');
 
-        return $reported instanceof Carbon && $reported->copy()->addSeconds($seconds)->lessThan(now()->startOfSecond());
+        return $reported instanceof CarbonInterface && $reported->copy()->addSeconds($seconds)->lessThan(now()->startOfSecond());
     }
 
     /** Fails the run if it is stale, re-checked under a row lock so a racing read or prune fails it once. Returns whether it did. */
