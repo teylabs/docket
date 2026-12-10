@@ -1,7 +1,9 @@
 <?php
 
+use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
@@ -70,6 +72,22 @@ it('denies guests and matching ids from another morph type and supports morph al
     } finally {
         Relation::morphMap([], false);
     }
+});
+
+it('throttles the run and the runs list on docket.limiter_store, leaving the default cache store untouched', function () {
+    config(['cache.stores.limiter' => ['driver' => 'array'], 'docket.limiter_store' => 'limiter']);
+    Gate::policy(Run::class, ReadOnlyRunPolicy::class);
+    $run = Run::create(['name' => 'poll']);
+    $stores = [];
+    Event::listen(KeyWritten::class, function (KeyWritten $event) use (&$stores) {
+        $stores[] = $event->storeName;
+    });
+
+    getJson('/docket/runs/'.$run->token)->assertOk();
+    getJson('/docket/runs/'.$run->token)->assertStatus(429);
+    getJson('/docket/runs?name=poll')->assertOk();
+
+    expect($stores)->not->toBeEmpty()->and(array_unique($stores))->toBe(['limiter']);
 });
 
 it('honours a replacement policy and rechecks revoked access before throttling', function () {

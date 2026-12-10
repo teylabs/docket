@@ -5,7 +5,6 @@ namespace Tey\Docket\Http;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Illuminate\Validation\Rule;
@@ -25,8 +24,7 @@ class RunController
         $user = $request->user();
         $key = 'docket:poll:'.hash('sha256', serialize([$run->id, $user === null ? $request->ip() : [$user::class, $user->getAuthIdentifier()]]));
         $seconds = max(1, (int) ceil(config()->integer('docket.poll_after_ms') / 1000));
-        abort_if(RateLimiter::tooManyAttempts($key, 1), 429, '', ['Retry-After' => (string) RateLimiter::availableIn($key)]);
-        RateLimiter::hit($key, $seconds);
+        PollLimiter::hit($key, 1, $seconds);
 
         return response()->json($run);
     }

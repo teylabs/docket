@@ -4,7 +4,6 @@ namespace Tey\Docket\Http;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Sleep;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tey\Docket\Listing\RunList;
@@ -23,8 +22,7 @@ class RunListController
         $user = $request->user();
         $key = 'docket:runs:'.hash('sha256', serialize([$filter, $user === null ? $request->ip() : [$user::class, $user->getAuthIdentifier()]]));
         $seconds = max(1, (int) floor(config()->integer('docket.poll_after_ms') / 1000));
-        abort_if(RateLimiter::tooManyAttempts($key, 2), 429, '', ['Retry-After' => (string) RateLimiter::availableIn($key)]);
-        RateLimiter::hit($key, $seconds);
+        PollLimiter::hit($key, 2, $seconds);
 
         return response()->json($list->payload($filter, $user));
     }

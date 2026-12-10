@@ -1071,6 +1071,8 @@ const { run, unavailable, retry } = useDocketRun(() => props.run)
 
 `useDocketRun()` takes a ticket or snapshot, a ref of one, or a getter such as a page prop. It polls the run's `poll` link at `poll_after_ms`, waits out a 429's `Retry-After`, ignores responses older than the snapshot it holds, and stops when the run finishes or the component unmounts. `retry()` posts to the run's `retry` link and follows the new run.
 
+The server answers a poll that comes sooner than `poll_after_ms` with 429. It counts polls on the app's default cache store; on a database cache that is several queries per poll, so set `DOCKET_LIMITER_STORE` (`docket.limiter_store`) to a store such as `redis`, or to `array` to turn the limit off.
+
 `<DocketProgress>` shows the step (through your `steps` labels), a native `<progress>` bar that is determinate when the run knows its total and indeterminate otherwise, failed and skipped counts, and a final state with Retry. Its status line is a polite live region. The markup is unstyled: style it through the `data-docket-*` attributes, or replace the final state with the `final` slot.
 
 ### Variants
