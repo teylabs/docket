@@ -12,6 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use Laravel\SerializableClosure\SerializableClosure;
+use Symfony\Component\Console\Output\OutputInterface;
 use Tey\Docket\Dispatch\Dispatcher;
 use Tey\Docket\Dispatch\Transactions;
 use Tey\Docket\Protection\Fingerprint;
@@ -57,6 +58,8 @@ class PendingRun
     private ?DateTimeInterface $expiry = null;
 
     private ?Run $retryOf = null;
+
+    private ?OutputInterface $progressOutput = null;
 
     /** @var array<string, list<SerializableClosure>> */
     private array $callbacks = [];
@@ -265,6 +268,10 @@ class PendingRun
 
     public function dispatch(): Ticket
     {
+        if ($this->progressOutput !== null) {
+            throw new InvalidArgumentException('A progress bar needs the work in this process: use run() or dispatchSync().');
+        }
+
         return $this->start(false);
     }
 
@@ -304,6 +311,18 @@ class PendingRun
     public function required(bool $required = true): static
     {
         $this->isRequired = $required;
+
+        return $this;
+    }
+
+    /**
+     * Draws a progress bar and the outcome counts in a console during `run()` or `dispatchSync()`.
+     *
+     * @api
+     */
+    public function withProgressBar(OutputInterface $output): static
+    {
+        $this->progressOutput = $output;
 
         return $this;
     }
@@ -451,6 +470,8 @@ class PendingRun
             return $this->reuse($run)->ticket();
         }
 
+        $bar = $this->progressOutput === null ? null : app(Console\ProgressBars::class)->start($run, $this->progressOutput);
+
         try {
             app(Guard::class)->starting($run, $fingerprints, $this->repeatsAllowed);
 
@@ -465,6 +486,10 @@ class PendingRun
             app(CurrentRun::class)->failedChild($exception, $run);
 
             throw $exception;
+        } finally {
+            if ($bar !== null) {
+                app(Console\ProgressBars::class)->finish($bar);
+            }
         }
 
         return $run->refresh()->ticket();
