@@ -263,3 +263,48 @@ test('every published link that opens a new tab ends with the external-link icon
         assert.match(link, /<ExternalLinkIcon \/><\/a>$/, file);
     }
 });
+
+const { useDocketRun } = await import('./useDocketRun.ts');
+const { useDocketRuns } = await import('./useDocketRuns.ts');
+
+// A request that records each call and answers from a queue, as an app's own HTTP client adapter would.
+const recording = answers => {
+    const calls = [];
+    const request = async (method, url) => {
+        calls.push([method, url]);
+        const body = answers.shift();
+        return { ok: true, status: 200, headers: { get: () => null }, json: async () => body };
+    };
+    return { calls, request };
+};
+const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+
+test('useDocketRun polls and retries through the request option, never fetch', async () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = () => { throw new Error('fetch was called'); };
+    try {
+        const failed = run({ revision: 4, status: 'failed', links: { poll: '/docket/runs/t', retry: '/docket/runs/t/retry' } });
+        const retried = run({ id: 'r2', revision: 1, status: 'succeeded', links: {} });
+        const { calls, request } = recording([failed, retried]);
+        const state = useDocketRun(run({ links: { poll: '/docket/runs/t' } }), { request });
+        await settle();
+        assert.equal(state.run.value.status, 'failed');
+        await state.retry();
+        state.stop();
+        assert.deepEqual(calls, [['GET', '/docket/runs/t'], ['POST', '/docket/runs/t/retry']]);
+        assert.equal(state.run.value.id, 'r2');
+    } finally {
+        globalThis.fetch = realFetch;
+    }
+});
+
+test('useDocketRuns reads the list through the request option', async () => {
+    const list = { schema_version: 1, runs: [], active: false, empty: 'Nothing running', poll_after_ms: 60000, generated_at: new Date().toISOString() };
+    const { calls, request } = recording([list]);
+    // Outside a browser it starts nothing on its own, so read the list once by hand.
+    const state = useDocketRuns({ name: 'import', limit: 5 }, { request, prefix: 'ops/docket' });
+    await state.refresh();
+    state.stop();
+    assert.deepEqual(calls, [['GET', '/ops/docket/runs?name=import&limit=5']]);
+    assert.equal(state.list.value.empty, 'Nothing running');
+});

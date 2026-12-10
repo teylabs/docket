@@ -2,7 +2,7 @@
 import { ActionGroup, Alert, Button, Checklist } from '@kit/ui';
 import { computed, ref } from 'vue';
 import ExternalLinkIcon from '../ExternalLinkIcon.vue';
-import { checklistItems, finished, freshDownloadLink, submitDownload, succeeded, type DocketMode, type DocketRun } from '../run';
+import { checklistItems, finished, freshDownloadLink, submitDownload, succeeded, type DocketMode, type DocketRequest, type DocketRun } from '../run';
 import { useDocketRun } from '../useDocketRun';
 
 /**
@@ -15,9 +15,11 @@ const props = withDefaults(defineProps<{
     mode?: DocketMode;
     download?: (url: string) => void;
     labels?: Partial<Record<'download' | 'view' | 'retry' | 'expired' | 'progress', string>>;
-}>(), { mode: 'streamed', download: undefined, labels: () => ({}) });
+    /** Makes the component's HTTP calls through the app's own client; `fetch` when unset. */
+    request?: DocketRequest;
+}>(), { request: undefined, mode: 'streamed', download: undefined, labels: () => ({}) });
 
-const { run, unavailable, retry } = useDocketRun(() => props.run, { mode: props.mode });
+const { run, unavailable, retry } = useDocketRun(() => props.run, { mode: props.mode, request: props.request });
 const text = computed(() => ({ download: 'Download', view: 'View', retry: 'Try again', expired: 'This file is no longer available.', progress: 'Progress', ...props.labels }));
 const expired = ref(false);
 const failed = computed(() => run.value?.status === 'failed' && finished(run.value));
@@ -30,7 +32,7 @@ const reason = computed(() => run.value?.failure?.reason ?? 'Something went wron
 
 async function startDownload(): Promise<void> {
     if (!run.value) return;
-    const link = await freshDownloadLink(run.value);
+    const link = await freshDownloadLink(run.value, props.request && (url => props.request!('GET', url)));
     expired.value = link === null;
     if (link) (props.download ?? submitDownload)(link);
 }

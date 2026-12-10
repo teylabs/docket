@@ -132,11 +132,33 @@ export function submitDownload(url: string, doc: Document = document): void {
     form.remove();
 }
 
+/** What Docket reads from a response; a `fetch` `Response` satisfies it, and so does an adapter over an app's own HTTP client. */
+export type DocketResponse = { ok: boolean; status: number; headers: { get(name: string): string | null }; json(): Promise<unknown> };
+
+/** Makes Docket's HTTP calls: a GET to read a run or the runs list, a POST to retry a run. Pass one to route them through the app's own client. */
+export type DocketRequest = (method: 'GET' | 'POST', url: string) => Promise<DocketResponse>;
+
+function xsrfToken(): string | null {
+    const match = typeof document === 'undefined' ? null : document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+
+    return match ? decodeURIComponent(match[1]) : null;
+}
+
+/** The default `DocketRequest`: `fetch` with the session cookie, asking for JSON, and the `XSRF-TOKEN` cookie as `X-XSRF-TOKEN` on a POST. */
+export const fetchRequest: DocketRequest = (method, url) => {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    const token = method === 'POST' ? xsrfToken() : null;
+    if (token) headers['X-XSRF-TOKEN'] = token;
+
+    // inertia.pure: package Docket's run and runs-list endpoints; an app that routes requests through its own client passes `request`
+    return fetch(url, { method, headers: { ...headers, 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+};
+
 /**
  * The download link to use now. Signed links expire, and a finished run is no longer polled, so read the run once more for a
  * freshly signed link; if that read fails (rate limited, offline), fall back to the link already held.
  */
-export async function freshDownloadLink(run: DocketRun, read: (url: string) => Promise<Response> = url => fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })): Promise<string | null> {
+export async function freshDownloadLink(run: DocketRun, read: (url: string) => Promise<DocketResponse> = url => fetchRequest('GET', url)): Promise<string | null> {
     if (run.links.poll) {
         try {
             const response = await read(run.links.poll);

@@ -1072,6 +1072,21 @@ const { run, unavailable, retry } = useDocketRun(() => props.run)
 
 `useDocketRun()` takes a ticket or snapshot, a ref of one, or a getter such as a page prop. It polls the run's `poll` link at `poll_after_ms`, waits out a 429's `Retry-After`, ignores responses older than the snapshot it holds, and stops when the run finishes or the component unmounts. `retry()` posts to the run's `retry` link and follows the new run.
 
+Docket makes its own requests with `fetch`, sending the session cookie and the `XSRF-TOKEN` cookie as `X-XSRF-TOKEN` on a retry. To route them through your app's HTTP client instead (an axios instance with interceptors, or one that adds tracing headers), pass `request`: a function that takes the method and URL and resolves to `{ ok, status, headers.get(), json() }`, which a `fetch` `Response` already is. `useDocketRuns()` and the `<DocketRunDialog>`, `<DocketRunModal>` and `<DocketRunsWidget>` components take the same `request` option or prop:
+
+```ts
+import axios from 'axios'
+import type { DocketRequest } from '@/docket'
+
+const request: DocketRequest = async (method, url) => {
+  const response = await axios.request({ method, url, validateStatus: () => true })
+
+  return { ok: response.status < 400, status: response.status, headers: { get: name => response.headers[name.toLowerCase()] ?? null }, json: async () => response.data }
+}
+
+const { run } = useDocketRun(() => props.run, { request })
+```
+
 The server answers a poll that comes sooner than `poll_after_ms` with 429. It counts polls on the app's default cache store; on a database cache that is several queries per poll, so set `DOCKET_LIMITER_STORE` (`docket.limiter_store`) to a store such as `redis`, or to `array` to turn the limit off.
 
 `<DocketProgress>` shows the step (through your `steps` labels), a native `<progress>` bar that is determinate when the run knows its total and indeterminate otherwise, failed and skipped counts, and a final state with Retry. Its status line is a polite live region. The markup is unstyled: style it through the `data-docket-*` attributes, or replace the final state with the `final` slot.
@@ -1193,7 +1208,7 @@ The server decides everything the widget shows. `GET /docket/runs?name=…` (rou
 - **Bounded:** at most `limit` rows (`docket.runs.limit`, at most `docket.runs.max_limit`), active runs first, after reading at most `docket.runs.scan` candidates. A migration adds the indexes the list reads.
 - **Live:** the list is polled at the server's `poll_after_ms`, fast (`docket.poll_after_ms`) while any row is active and slow (`docket.runs.idle_poll_ms`) while idle, and paused while the tab is hidden. With `mode="streamed"`, `GET /docket/runs/stream` (route `docket.runs.stream`) pushes the list whenever a row changes, over the same transport as a run's stream, falling back to polling on any stream error.
 
-Widget props: `filter` (`{ name, subjectType?, subjectId?, limit? }`), `title`, `hideWhenEmpty` (default `true`; otherwise it shows the server's `empty` copy), `linger` (seconds), `mode` (`polling` or `streamed`) and `prefix` (when `docket.routes.prefix` isn't `docket`). Pass a `row` slot to replace a row's markup. The default row separates its inline parts with explicit spaces, so they stay apart after your formatter reflows a published copy (0.6.9). To restyle completely, use the headless parts: `useDocketRuns(filter, { mode })` returns `rows` (the server's descriptors, minus rows past their linger), the raw `list`, and `connection` (`streaming`, `polling`, `paused` or `unavailable`); `<DocketRunsList :rows>` renders rows without any transport. The markup is unstyled: style the `data-docket-run` hooks, with `data-state` and `data-tone` on each row. Links that open a new tab (View, and a row's output and help links) end with an up-right arrow, hidden from screen readers and styled through `data-docket-new-tab`, and a visually hidden "(opens in new tab)" (Tailwind's `sr-only`).
+Widget props: `filter` (`{ name, subjectType?, subjectId?, limit? }`), `title`, `hideWhenEmpty` (default `true`; otherwise it shows the server's `empty` copy), `linger` (seconds), `mode` (`polling` or `streamed`), `prefix` (when `docket.routes.prefix` isn't `docket`) and `request` (your HTTP client, as for `useDocketRun()`). Pass a `row` slot to replace a row's markup. The default row separates its inline parts with explicit spaces, so they stay apart after your formatter reflows a published copy (0.6.9). To restyle completely, use the headless parts: `useDocketRuns(filter, { mode })` returns `rows` (the server's descriptors, minus rows past their linger), the raw `list`, and `connection` (`streaming`, `polling`, `paused` or `unavailable`); `<DocketRunsList :rows>` renders rows without any transport. The markup is unstyled: style the `data-docket-run` hooks, with `data-state` and `data-tone` on each row. Links that open a new tab (View, and a row's output and help links) end with an up-right arrow, hidden from screen readers and styled through `data-docket-new-tab`, and a visually hidden "(opens in new tab)" (Tailwind's `sr-only`).
 
 ### React
 

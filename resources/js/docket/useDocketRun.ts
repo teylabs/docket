@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue';
-import { finished, isTicket, newer, nextDelay, openStream, type DocketMode, type DocketRun } from './run';
+import { fetchRequest, finished, isTicket, newer, nextDelay, openStream, type DocketMode, type DocketRequest, type DocketRun } from './run';
 
 export type DocketRunState = {
     /** The live snapshot (or the ticket until the first poll answers). */
@@ -13,23 +13,11 @@ export type DocketRunState = {
     stop: () => void;
 };
 
-function xsrfToken(): string | null {
-    const match = typeof document === 'undefined' ? null : document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
-
-    return match ? decodeURIComponent(match[1]) : null;
-}
-
-async function request(url: string, method: 'GET' | 'POST'): Promise<Response> {
-    const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
-    const token = method === 'POST' ? xsrfToken() : null;
-    if (token) headers['X-XSRF-TOKEN'] = token;
-
-    return fetch(url, { method, headers, credentials: 'same-origin' });
-}
-
 export type DocketRunOptions = {
     /** `polling` (the default) reads the `poll` link on a timer; `streamed` listens to the run's event stream and polls if that fails. */
     mode?: DocketMode;
+    /** Makes the poll and retry requests; `fetch` with the XSRF header when unset. */
+    request?: DocketRequest;
 };
 
 /**
@@ -40,6 +28,7 @@ export type DocketRunOptions = {
  */
 export function useDocketRun(source: MaybeRefOrGetter<DocketRun | null | undefined> = null, options: DocketRunOptions = {}): DocketRunState {
     const mode = options.mode ?? 'polling';
+    const request = options.request ?? fetchRequest;
     const run = shallowRef<DocketRun | null>(null);
     const unavailable = ref(false);
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -88,7 +77,7 @@ export function useDocketRun(source: MaybeRefOrGetter<DocketRun | null | undefin
         // A finished snapshot needs nothing more; a finished ticket still lacks its output and links, so it is read once.
         if (current !== generation || !snapshot || (finished(snapshot) && !isTicket(snapshot)) || !snapshot.links.poll) return;
         try {
-            const response = await request(snapshot.links.poll, 'GET');
+            const response = await request('GET', snapshot.links.poll);
             if (current !== generation) return;
             if (response.status === 429) return schedule(nextDelay(snapshot, Number(response.headers.get('Retry-After'))), current);
             if (!response.ok) {
@@ -122,7 +111,7 @@ export function useDocketRun(source: MaybeRefOrGetter<DocketRun | null | undefin
     async function retry(): Promise<void> {
         const link = run.value?.links.retry;
         if (!link) return;
-        const response = await request(link, 'POST');
+        const response = await request('POST', link);
         if (!response.ok) {
             unavailable.value = response.status !== 409;
             return;

@@ -2,7 +2,7 @@
 import { ActionGroup, Alert, Button, Modal } from '@kit/ui';
 import { ref, watch, type MaybeRefOrGetter } from 'vue';
 import ExternalLinkIcon from '../ExternalLinkIcon.vue';
-import { claimAutoDownload, freshDownloadLink, submitDownload, succeeded, type DocketMode, type DocketRun, type DocketVariant } from '../run';
+import { claimAutoDownload, freshDownloadLink, submitDownload, succeeded, type DocketMode, type DocketRequest, type DocketRun, type DocketVariant } from '../run';
 import { useDocketRun } from '../useDocketRun';
 import DocketProgress from './DocketProgress.vue';
 
@@ -21,17 +21,19 @@ const props = withDefaults(defineProps<{
     labels?: Partial<Record<'download' | 'view' | 'close' | 'expired', string>>;
     mode?: DocketMode;
     variant?: DocketVariant;
-}>(), { description: undefined, steps: () => ({}), autoDownload: true, download: undefined, labels: () => ({}), mode: 'polling', variant: 'bar' });
+    /** Makes the component's HTTP calls through the app's own client; `fetch` when unset. */
+    request?: DocketRequest;
+}>(), { request: undefined, description: undefined, steps: () => ({}), autoDownload: true, download: undefined, labels: () => ({}), mode: 'polling', variant: 'bar' });
 const open = defineModel<boolean>('open', { default: true });
 const emit = defineEmits<{ finished: [run: DocketRun] }>();
 
-const { run, unavailable, retry } = useDocketRun(() => props.run as DocketRun | null | undefined, { mode: props.mode });
+const { run, unavailable, retry } = useDocketRun(() => props.run as DocketRun | null | undefined, { mode: props.mode, request: props.request });
 const expired = ref(false);
 const text = { download: 'Download', view: 'View', close: 'Close', expired: 'This file is no longer available.', ...props.labels };
 
 async function startDownload() {
     if (!run.value) return;
-    const link = await freshDownloadLink(run.value);
+    const link = await freshDownloadLink(run.value, props.request && (url => props.request!('GET', url)));
     expired.value = link === null;
     if (link) (props.download ?? submitDownload)(link);
 }

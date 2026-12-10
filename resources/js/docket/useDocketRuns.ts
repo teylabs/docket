@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, ref, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref, type ShallowRef } from 'vue';
-import { openEventStream, type DocketMode } from './run';
+import { fetchRequest, openEventStream, type DocketMode, type DocketRequest } from './run';
 import { clockSkew, nextLingerDelay, nextListDelay, runsUrl, sameList, visibleRows, type DocketRunFilter, type DocketRunList, type DocketRunRow } from './runs';
 
 export type DocketRunsState = {
@@ -19,6 +19,8 @@ export type DocketRunsOptions = {
     mode?: DocketMode;
     /** The package's route prefix (`docket.routes.prefix`). */
     prefix?: string;
+    /** Makes the list's GET requests; `fetch` when unset. */
+    request?: DocketRequest;
 };
 
 type Doc = { hidden: boolean; addEventListener(type: string, listener: () => void): void; removeEventListener(type: string, listener: () => void): void };
@@ -93,10 +95,7 @@ export function useDocketRuns(filter: MaybeRefOrGetter<DocketRunFilter>, options
         if (current !== generation) return;
         connection.value = 'polling';
         try {
-            const response = await fetch(runsUrl(toValue(filter), { prefix: options.prefix }), {
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin',
-            });
+            const response = await (options.request ?? fetchRequest)('GET', runsUrl(toValue(filter), { prefix: options.prefix }));
             if (current !== generation) return;
             if (response.status === 429) return schedule(nextListDelay(list.value, Number(response.headers.get('Retry-After'))), current);
             if (!response.ok) {
