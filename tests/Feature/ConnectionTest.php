@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Grammars\SQLiteGrammar;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tey\Docket\Database\Connection;
@@ -93,7 +94,7 @@ it('shares an in-memory SQLite default connection, so runs and app tables are in
         DB::setDefaultConnection('memory');
         expect(app(Connection::class)->name())->toBe('memory');
 
-        $this->artisan('migrate', ['--database' => 'memory', '--path' => realpath(__DIR__.'/../../database/migrations'), '--realpath' => true])->assertSuccessful();
+        expect(Artisan::call('migrate', ['--database' => 'memory', '--path' => realpath(__DIR__.'/../../database/migrations'), '--realpath' => true]))->toBe(0);
         Schema::connection('memory')->create('notes', fn (Blueprint $table) => $table->id());
         DB::connection('memory')->table('notes')->insert(['id' => 7]);
 
