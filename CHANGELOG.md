@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- The docs now describe only what Docket ships plus the 0.9 console and tree surfaces. The React, Blade and Livewire surfaces, the watch page, capability mode and external workers are no longer planned (#16 closed); loop warnings moved to the backlog (#15).
+
 ## [0.8.3] - 2026-12-10
 
 Features affected: a copy of the Vue composables published with `--tag=docket-vue` in an app that formats its own JS and runs tey/standards.

@@ -10,7 +10,7 @@ Docket wraps a piece of work in a run: a durable record that it happened, with a
 
 - Dispatch with `Docket::job($job)`, `Docket::batch($jobs)` or `Docket::chain($jobs)`, then `->dispatch()`. You get a `Tey\Docket\Ticket`.
 - Set `->about($model)` when the work concerns a record; the model uses `Tey\Docket\HasRuns`.
-- Return the ticket from the controller (a 202 JSON response, or a redirect to the watch page for a plain browser form). Pass `$model->latestRun?->ticket()` as an Inertia prop or Livewire property, or echo it in Blade with `{{ $ticket }}` to render progress. Use `$ticket->url()` for a link; a ticket is not a string.
+- Return the ticket from the controller: it is always a JSON response (`202` while unfinished, `200` once finished), even for a browser form post. Pass `$model->latestRun?->ticket()` as an Inertia prop and show it with `useDocketRun()` and `<DocketProgress>`. A ticket is not a string.
 - Use `->unique()` for "only one at a time per record", and `->idempotencyKey($key)` for requests a client may repeat.
 - Give a stable `->name()` to runs you query by name, and to every closure run.
 - Never let request input choose a job class. Each dispatching route is app code.
@@ -29,7 +29,7 @@ Docket wraps a piece of work in a run: a durable record that it happened, with a
 ## Never Put in Codes, Log Params, Results or Checkpoints
 
 - Content: row values, file text, message bodies, names, emails, addresses or any personal data.
-- Secrets: tokens, API keys, writer grants, capability secrets, signed URLs.
+- Secrets: tokens, API keys, credentials, signed URLs.
 - Exception messages or stack traces.
 
 Use ids, row numbers, counts and short `area.reason` codes. Results are references (an id or a storage path the app resolves), never the content itself.
@@ -38,7 +38,7 @@ Use ids, row numbers, counts and short `area.reason` codes. Results are referenc
 
 - `Docket::find($token)` doesn't check access. Call `Gate::authorize('view', $run)` in app routes.
 - Change who can see runs in `App\Policies\RunPolicy`, registered with `Gate::policy(Run::class, ...)`.
-- Never add writer grants, capability secrets or the checkpoint to a ticket, prop or response. `$ticket->result()` is in-process only; don't put it in a response unless it is safe to show.
+- Never add secrets or the checkpoint to a ticket, prop or response. `$ticket->result()` is in-process only; don't put it in a response unless it is safe to show.
 
 ## Test
 

@@ -7,8 +7,8 @@ Key rules: codes, log params and results never contain content or secrets; Docke
 ## Documents
 
 - [README](README.md): install, sources, inline runs, the current run, dispatching, reporting, trees, UI, authorization, retention, testing
-- [API Reference](docs/reference.md): every public method by class, with the milestone it lands in
+- [API Reference](docs/reference.md): every public method by class, with the version it landed in
 - [JSON Status Contract v1](docs/json.md): snapshot, ticket, items, children, logs, errors, reserved codes
 - [Using Docket in an App](docs/agents.md): guidance for coding agents working in an app that uses Docket
-- [Changelog](CHANGELOG.md): hand-written changes; currently unreleased
+- [Changelog](CHANGELOG.md): hand-written changes per release
 - [Contributor Guidance](AGENTS.md): setup, gates, conventions and pull request rules for this repository
