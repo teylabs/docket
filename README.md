@@ -1026,6 +1026,9 @@ Every surface reads the same snapshot.
 
 ### Vue and Inertia
 
+> [!WARNING]
+> The kit-drawn set (`--tag=docket-kit`) is deprecated from 0.10 and will be removed in a later major release. New tey/kit apps should draw their run UI with a kit recipe that imports Docket's composables from `@/docket` (published with `--tag=docket-vue`). Existing copies keep working; the tag still publishes until it is removed.
+
 **On tey/kit?** Publish the kit-drawn set too. It has the same props, events and slots as the unstyled components below, drawn with kit parts: the kit `Checklist` for steps, `Meter` for a known total, `Spinner` otherwise, `Badge` for failed and skipped counts, `Alert` for a failure with Retry, `Button` for Download (primary) and View, the kit `Modal` for `DocketRunModal`, and a kit `List` with tone badges for the runs list. It follows the kit's tokens in light and dark.
 
 ```bash
