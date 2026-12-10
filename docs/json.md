@@ -1,6 +1,6 @@
 # JSON Status Contract v1
 
-> JSON contract for Docket. Each entry is tagged with the milestone it lands in; 0.1 is released (v0.1.0), 0.2 and 0.3 are planned.
+> JSON contract for Docket. Each entry is tagged with the version it landed in.
 
 All timestamps are ISO 8601 UTC. Responses send `Cache-Control: private, no-store`.
 
@@ -14,7 +14,7 @@ All timestamps are ISO 8601 UTC. Responses send `Cache-Control: private, no-stor
 - [x] `linkedTo()` populates `linked_from_run_id` on a new root without changing the original's counters or status ([#9](https://github.com/teylabs/docket/issues/9), 0.1.0). Fingerprints and work input are never snapshot or ticket fields.
 - [x] Cancellation sets `cancel_requested` until completion; retries populate `retry_of_run_id` and inherit successful progress. Reaping exposes `run.stalled`; expiry deletes only finished runs (#10). Replay input, checkpoints, batch ids and heartbeat timestamps remain private storage, not JSON fields.
 - [x] HTTP routes, private/no-store response headers, initiator-only default policy, current-viewer action links and access checks on every request (#12).
-- [x] Opt-in subject/tenant policy applies to route access, action links and child filtering without changing any JSON fields. Tenant and subject attributes remain private; 404/403 and state restrictions are unchanged (#38, unreleased 0.2).
+- [x] Opt-in subject/tenant policy applies to route access, action links and child filtering without changing any JSON fields. Tenant and subject attributes remain private; 404/403 and state restrictions are unchanged (#38, 0.2).
 
 | Field | Type | Null | Meaning |
 | --- | --- | --- | --- |
@@ -104,9 +104,8 @@ Each row:
 - [x] Inline tickets use the same fields and status-dependent HTTP response. In-process results never enter JSON or PHP serialization ([#6](https://github.com/teylabs/docket/issues/6), 0.1.0).
 - [x] Package JSON routes (#12).
 - [x] Repeated ticket serialization reuses its loaded run without retaining permission decisions or adding cached state to the JSON/PHP payload (#13).
-- [ ] Browser redirects and rendered progress surfaces (0.2).
 
-A strict subset of the snapshot: `schema_version`, `id`, `token`, `name`, `status`, `revision`, `poll_after_ms`, and `links` with `poll` plus `cancel`/`retry` under the same conditions. Never: writer grants, capability secrets, `checkpoint`, item content, subject attributes, or the in-process `result()` of a `Docket::run()` ticket. Example: the top of the README. A `Docket::run()` ticket is usually finished, so it answers `200`. HTTP status: `202` while unfinished, `200` when finished. A `Location` header gives the poll link. This applies when the request expects JSON (`Accept: application/json`, or `$request->expectsJson()`). From 0.2, other requests get a `303` redirect to the watch page instead. The same fields, and nothing more, go into Inertia props, Livewire round trips and queued payloads.
+A strict subset of the snapshot: `schema_version`, `id`, `token`, `name`, `status`, `revision`, `poll_after_ms`, and `links` with `poll` plus `cancel`/`retry` under the same conditions. Never: secrets, `checkpoint`, item content, subject attributes, or the in-process `result()` of a `Docket::run()` ticket. Example: the top of the README. A `Docket::run()` ticket is usually finished, so it answers `200`. HTTP status: `202` while unfinished, `200` when finished, for every request, including a browser form post. A `Location` header gives the poll link. The same fields, and nothing more, go into Inertia props and queued payloads.
 
 ### Items page (`links.items`)
 

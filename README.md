@@ -4,8 +4,8 @@
 [![Code Style](https://img.shields.io/github/actions/workflow/status/teylabs/docket/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/teylabs/docket/actions/workflows/fix-php-code-style-issues.yml)
 
 > [!NOTE]
-> Docket is released as 0.x, so its API can still change between minor versions; [docs/reference.md](docs/reference.md) tags every entry with its milestone, and marks what is still planned.
-> Released: runs, items and logs, queued and inline runs, JSON tickets, reporting from the work, run trees, loop protection, cancel and retry, pruning, testing fakes, the package JSON routes with tenant-scoped access, run outputs, a streamed mode over Server-Sent Events, and the Vue components (`useDocketRun`, `<DocketProgress>`, `<DocketRunModal>`, `<DocketRunDialog>`, the runs list). Not implemented yet: the React, Blade and Livewire surfaces, `<DocketTree>`, the watch page, the console surfaces (`docket:watch` and `withProgressBar()`), capability mode, and external workers with writer grants. Sections that describe them are the plan, not the current API.
+> Docket is released as 0.x, so its API can still change between minor versions; [docs/reference.md](docs/reference.md) tags every entry with the version it landed in.
+> Released: runs, items and logs, queued and inline runs, JSON tickets, reporting from the work, run trees, loop protection, cancel and retry, pruning, testing fakes, the package JSON routes with tenant-scoped access, run outputs, a streamed mode over Server-Sent Events, and the Vue components (`useDocketRun`, `<DocketProgress>`, `<DocketRunModal>`, `<DocketRunDialog>`, the runs list). Coming in 0.9: the console surfaces (`docket:watch` and `withProgressBar()`) and `<DocketTree>`. Sections that describe them are marked 0.9.
 
 Docket wraps any piece of work in your Laravel app, from one statement to a queued import of a million rows, in a run: a durable record that it happened, with a ticket you can hand to a page, a console or an API client. Code running inside the work, down to a model observer, can report to the run as it goes. Long work usually means a spinner, a status column, a progress table and a polling endpoint written for each feature. With Docket, each one reads the same status, even after a reload, and can retry only the rows that failed.
 
@@ -58,10 +58,10 @@ HTTP/1.1 202 Accepted
 - **Wrap anything:** a closure run inline, a job, batch or chain on the queue, or a console command. [Sources and Watchers](#sources-and-watchers)
 - **Report from anywhere inside:** `Docket::current()` reaches the active run from observers, services and listeners. [The Current Run](#the-current-run)
 - **Track queued work** with the `Bus` calls you already know. [Dispatching Work](#dispatching-work)
-- **One ticket, every surface:** return it from a controller, pass it as a prop, or echo it in Blade, and it renders the right thing. [One Ticket, Every Surface](#one-ticket-every-surface)
+- **One ticket, wherever it goes:** return it from a controller for a JSON response, or pass it as a prop to a page. [Where a Ticket Goes](#where-a-ticket-goes)
 - **Report row-level outcomes** from inside the work, including failures, skips and a resumable checkpoint. [Reporting From the Work](#reporting-from-the-work)
 - **Retry only what failed** in a new linked run that skips rows which already succeeded. [Cancelling and Retrying](#cancelling-and-retrying)
-- **Show progress** in Vue, React, Blade, Livewire or the console from one status format. [Showing Progress](#showing-progress)
+- **Show progress** in Vue, or in the console from 0.9, from one status format. [Showing Progress](#showing-progress)
 - **Keep it private and tidy:** policy-checked reads, references instead of content, and runs that expire. [Authorization](#authorization), [Retention](#retention)
 
 ## Contents
@@ -74,7 +74,7 @@ HTTP/1.1 202 Accepted
 - [Watching a Tree](#watching-a-tree)
 - [Running Code Inline](#running-code-inline)
 - [Dispatching Work](#dispatching-work)
-- [One Ticket, Every Surface](#one-ticket-every-surface)
+- [Where a Ticket Goes](#where-a-ticket-goes)
 - [Reporting From the Work](#reporting-from-the-work)
 - [Reading Runs](#reading-runs)
 - [Cancelling and Retrying](#cancelling-and-retrying)
@@ -230,9 +230,9 @@ The bar keeps updating until the run finishes, and it picks up where it was afte
 | Term | Meaning |
 | --- | --- |
 | Run | One tracked piece of work: a closure run inline, a queued job, batch, chain or closure, or a console command. A run is an Eloquent model, `Tey\Docket\Run`, and it stays after the work ends as the record that it happened. |
-| Source | Where a run starts: `Docket::run()`, `Docket::job()`/`batch()`/`chain()`/`dispatch()`, or (from 0.3) an external worker. |
+| Source | Where a run starts: `Docket::run()` or `Docket::job()`/`batch()`/`chain()`/`dispatch()`. |
 | Current run | The run whose work is executing right now, from `Docket::current()`. Code deep inside the work reports to it without being passed the run. |
-| Ticket | What `run()` and every dispatch return, and what `$run->ticket()` gives for any run: the run's id, token, name, status and links. Return it, pass it as a prop or echo it in Blade, and it renders as JSON, a redirect or a progress bar to suit (see [One Ticket, Every Surface](#one-ticket-every-surface)). |
+| Ticket | What `run()` and every dispatch return, and what `$run->ticket()` gives for any run: the run's id, token, name, status and links. Return it from a controller and it answers as JSON; pass it as a prop and a page gets the same fields (see [Where a Ticket Goes](#where-a-ticket-goes)). |
 | Item | One unit of work inside a run, such as a row, page or record, with a stable key like `row:8`. Each item finishes as `succeeded`, `failed` or `skipped`. |
 | Step | A label for the stage the run is in, such as `validate`. |
 | Child run | A run started inside another run: a nested `Docket::run()`, or `Docket::job()` dispatched inside a run. It has its own status, logs and ticket, and rolls up into its parent. |
@@ -257,21 +257,19 @@ $ticket = Docket::run('report.build', fn (Run $run) => $builder->build($run));
 $ticket = Docket::job(new ImportRows($upload))->about($upload)->dispatch();
 ```
 
-**Console commands.** Wrap a command's `handle()` in `Docket::run()`, with an optional progress bar. See [Console](#console).
+**Console commands.** Wrap a command's `handle()` in `Docket::run()`, with an optional progress bar (0.9). See [Console](#console).
 
 ```php
 Docket::withProgressBar($this->output)->run('legacy.import', fn (Run $run) => $this->import($run));
 ```
 
-**External workers** (0.3). A worker outside Laravel, such as a Python page processor, reports to its run through a signed, expiring writer grant. See [Writer Grants](#writer-grants).
-
 Every run, from any source, can be followed by any of these **watchers**:
 
 | Watcher | How | See |
 | --- | --- | --- |
-| A page | `<DocketProgress>` or `<DocketTree>` in Vue or React, `{{ $ticket }}` in Blade, a Livewire property, or the watch page | [Showing Progress](#showing-progress) |
+| A page | `<DocketProgress>`, `<DocketRunModal>` or `<DocketRunDialog>` in Vue, or `<DocketTree>` from 0.9 | [Showing Progress](#showing-progress) |
 | An API client or agent | The ticket's JSON, then its `poll` link | [The Status Snapshot](#the-status-snapshot) |
-| A terminal | `php artisan docket:watch {token or name}`, which shows the run's children too | [Console](#console), [Watching a Tree](#watching-a-tree) |
+| A terminal (0.9) | `php artisan docket:watch {token or name}`, which shows the run's children too | [Console](#console), [Watching a Tree](#watching-a-tree) |
 | Your code | `RunDispatched`, `ItemFinished` and `RunFinished` events, or Eloquent queries | [Events](#events), [Reading Runs](#reading-runs) |
 
 ## Nested Runs
@@ -378,11 +376,11 @@ A unit's fingerprint is its `docketKey()` when the job defines one. Otherwise it
  profiles.sync    failed   loop detected: SyncProfiles repeats continuation #2 (same input)
 ```
 
-`docket:watch` and `<DocketTree>` flag the failed branch in red.
+From 0.9, `docket:watch` and `<DocketTree>` flag the failed branch in red.
 
 When identical work really should run again inside the same run, such as a deliberate second pass over the same input, say so: `$run->add($job, allowRepeat: true)` or `Docket::job($job)->allowRepeat()->dispatch()`. Prefer giving the work a distinguishing input, such as a pass number or cursor, so that real loops are still caught. A `retry()` is never a repeat: it is a new top-level run (`retry_of_run_id`) with its own history. Neither is `$this->release()`, which is another attempt of the same job.
 
-0.2 adds warn-only signals for loops that aren't exact repeats: many continuations without `done` moving, and runaway growth in a run's children or items. These are tuned on real data and never fail a run.
+Warn-only signals for loops that aren't exact repeats (many continuations without `done` moving, or runaway growth in a run's children or items) are on the backlog and not scheduled ([#15](https://github.com/teylabs/docket/issues/15)).
 
 ### Dockets Never Hang
 
@@ -413,6 +411,9 @@ $ticket = Docket::run('shards.rebuild', function (Run $run) {
 
 The closure returns at once, and the root stays `running` until all 10 children finish (see [Roll-Up](#roll-up)). The same works from a queued root job.
 
+> [!NOTE]
+> The generic loop below works today. The console view (`docket:watch`) and the Vue view (`<DocketTree>`) arrive in 0.9.
+
 ### A Generic Loop
 
 Every run has the same shape, so one loop reports on any tree with no code per job type:
@@ -433,7 +434,7 @@ foreach ($root->children as $child) {
 
 ### In the Console
 
-`docket:watch` prints the tree live: the root line with its roll-up, then one line per child with its status, progress and latest log entry:
+From 0.9, `docket:watch` prints the tree live: the root line with its roll-up, then one line per child with its status, progress and latest log entry:
 
 ```bash
 php artisan docket:watch shards.rebuild
@@ -455,16 +456,17 @@ php artisan docket:watch shards.rebuild
 
 It redraws until the root finishes, then prints the final roll-up. Pass `--depth=2` to show grandchildren.
 
-### In Vue and React
+### In Vue
 
-`<DocketTree>` shows the root's progress bar with a live list of its children underneath:
+From 0.9, `<DocketTree>` shows the root's progress bar with a live list of its children underneath, in both the unstyled and the kit sets:
 
 ```vue
 <!-- resources/js/pages/Shards/Show.vue -->
-<script setup>
-import { DocketTree, useDocketPoll } from '@/docket'
+<script setup lang="ts">
+import { DocketTree, useDocketRun, type DocketRun } from '@/docket'
 
-const run = useDocketPoll('run')
+const props = defineProps<{ run: DocketRun | null }>()
+const { run } = useDocketRun(() => props.run)
 </script>
 
 <template>
@@ -488,7 +490,7 @@ shards.rebuild · 5,720 of 10,000 · 1 failed
   ○ shard.10   queued
 ```
 
-It polls the root's `links.poll` and its `links.children` page, which lists each child's status, progress and latest log entry in one request. `<DocketTree>` is its own component rather than a `children` option on `<DocketProgress>`: `<DocketProgress>` stays one bar and one request that is safe on any page, while the tree makes the extra children request only where you place it, and its row list is a separate file you can restyle or delete. The React export has the same name.
+It polls the root's `links.poll` and its `links.children` page, which lists each child's status, progress and latest log entry in one request. `<DocketTree>` is its own component rather than a `children` option on `<DocketProgress>`: `<DocketProgress>` stays one bar and one request that is safe on any page, while the tree makes the extra children request only where you place it, and its row list is a separate file you can restyle or delete.
 
 ### What Watchers Can See
 
@@ -511,7 +513,7 @@ $ticket = Docket::run('cache.warm', function (Run $run) {
 $count = $ticket->result(); // what the closure returned
 ```
 
-The name is optional: `Docket::run(fn () => ...)` is named `closure`, like a queued closure. To set options, start from the facade and finish with `run()`. Every option from [Options](#options) applies, plus `withProgressBar()`:
+The name is optional: `Docket::run(fn () => ...)` is named `closure`, like a queued closure. To set options, start from the facade and finish with `run()`. Every option from [Options](#options) applies, plus `withProgressBar()` from 0.9:
 
 ```php
 Docket::about($profile)->by($user)->expiresAt(now()->addYear())->run('profile.update', fn () => $profile->update($attributes));
@@ -537,7 +539,7 @@ The closure's return value is one call away with `$ticket->result()`:
 $path = Docket::run('export.build', fn () => $export->build())->result();
 ```
 
-`result()` exists only in the process that ran the work. It is held on that ticket object and is never serialized or stored: it isn't in the ticket's JSON, a page prop, a Livewire property or a queued payload. On a queued dispatch's ticket, `result()` throws `ResultNotAvailable`, because queued work finishes later; read `$ticket->run()->result` once it has finished. To keep a result with the run, record a reference with `$run->result($fileId)` as usual, never the content itself.
+`result()` exists only in the process that ran the work. It is held on that ticket object and is never serialized or stored: it isn't in the ticket's JSON, a page prop or a queued payload. On a queued dispatch's ticket, `result()` throws `ResultNotAvailable`, because queued work finishes later; read `$ticket->run()->result` once it has finished. To keep a result with the run, record a reference with `$run->result($fileId)` as usual, never the content itself.
 
 ### Exceptions
 
@@ -677,7 +679,7 @@ Synchronize your application's failed status in `catch()`, not only in the job's
 
 ### Returning a Ticket
 
-A ticket is a response. Return it from a controller, and the request gets `202 Accepted` with the ticket's JSON (`200` once the run has finished) and a `Location` header pointing at the poll link. A form post gets the same JSON for now; redirecting a browser to the run's watch page is planned:
+A ticket is a response. Return it from a controller, and the request gets `202 Accepted` with the ticket's JSON (`200` once the run has finished) and a `Location` header pointing at the poll link. A ticket always answers with JSON, including for a form post:
 
 ```php
 // app/Http/Controllers/Api/ImportController.php
@@ -714,49 +716,25 @@ Docket::run('nightly.sync', function (Run $run) {
 
 To make a queued job part of the current run instead, add it: `$run->add(new RebuildSearchIndex)`. An inline run with added jobs or queued children stays `running` after the closure returns, until they finish. To start a queued child the parent shouldn't wait for, dispatch it with `->detached()`: it is still linked and listed, but it doesn't hold the parent open or count in its status. A plain `dispatch()` stays untracked, as everywhere else: the current run never crosses the queue by itself.
 
-## One Ticket, Every Surface
+## Where a Ticket Goes
 
-The same ticket renders itself wherever you put it:
+The same ticket works wherever you put it:
 
 | Where you put it | Interface | What you get |
 | --- | --- | --- |
-| Returned from a controller (API, agent or form post) | `Responsable` | `202` with the ticket JSON (`200` once finished), for a browser too until the planned watch page ships. |
-| An Inertia prop | `JsonSerializable`, `Arrayable` | Exactly what `useDocketRun()` and `<DocketProgress>` take. |
-| Blade: `{{ $ticket }}` | `Htmlable` | A `<x-docket-progress>` for the run. |
-| A Livewire property | `Wireable` | It survives round trips; refresh progress with `wire:poll`. |
+| Returned from a controller (API, agent or form post) | `Responsable` | `202` with the ticket JSON (`200` once finished) and a `Location` header pointing at the poll link. |
+| An Inertia prop | `JsonSerializable`, `Arrayable` | The ticket fields: exactly what `useDocketRun()` and `<DocketProgress>` take. |
 | Arrays, logs, queued jobs and events | `Arrayable` | The ticket fields, with the read token only. |
 
-```blade
-{{-- resources/views/uploads/show.blade.php --}}
-{{ $upload->latestRun?->ticket() }}
-```
-
 ```php
-// app/Livewire/UploadStatus.php
-use Livewire\Component;
-use Tey\Docket\Ticket;
-
-class UploadStatus extends Component
+// app/Http/Controllers/UploadController.php
+public function show(Upload $upload)
 {
-    public ?Ticket $ticket;
-
-    public function mount(Upload $upload): void
-    {
-        $this->ticket = $upload->latestRun?->ticket();
-    }
+    return Inertia::render('Uploads/Show', ['run' => $upload->latestRun?->ticket()]);
 }
 ```
 
-```blade
-{{-- resources/views/livewire/upload-status.blade.php --}}
-<div wire:poll.2s>
-    {{ $ticket }}
-</div>
-```
-
-For a link, use `$ticket->url()`: the watch page, or the poll link when the watch page is off. A ticket isn't a string, so `{{ $ticket }}` always renders the progress bar, never a URL.
-
-Every surface carries the read token only. See [What a Ticket Contains](#what-a-ticket-contains).
+Every form carries the read token only. See [What a Ticket Contains](#what-a-ticket-contains).
 
 ## Reporting From the Work
 
@@ -998,7 +976,6 @@ Tickets and snapshots link to routes that Docket registers. Each route runs your
 | `GET /docket/runs/{token}/items?status=failed` | `view` | cursor-paginated items |
 | `GET /docket/runs/{token}/logs` | `view` | cursor-paginated logs |
 | `GET /docket/runs/{token}/children` | `view` | cursor-paginated child tickets, each with progress and latest log (each child also checked) |
-| `GET /docket/runs/{token}/watch` | `view` | the watch page (HTML) |
 | `POST /docket/runs/{token}/cancel` | `cancel` | the snapshot |
 | `POST /docket/runs/{token}/retry` | `retry` | a ticket for the new run, `202` |
 
@@ -1210,40 +1187,10 @@ The server decides everything the widget shows. `GET /docket/runs?name=…` (rou
 
 Widget props: `filter` (`{ name, subjectType?, subjectId?, limit? }`), `title`, `hideWhenEmpty` (default `true`; otherwise it shows the server's `empty` copy), `linger` (seconds), `mode` (`polling` or `streamed`), `prefix` (when `docket.routes.prefix` isn't `docket`) and `request` (your HTTP client, as for `useDocketRun()`). Pass a `row` slot to replace a row's markup. The default row separates its inline parts with explicit spaces, so they stay apart after your formatter reflows a published copy (0.6.9). To restyle completely, use the headless parts: `useDocketRuns(filter, { mode })` returns `rows` (the server's descriptors, minus rows past their linger), the raw `list`, and `connection` (`streaming`, `polling`, `paused` or `unavailable`); `<DocketRunsList :rows>` renders rows without any transport. The markup is unstyled: style the `data-docket-run` hooks, with `data-state` and `data-tone` on each row. Links that open a new tab (View, and a row's output and help links) end with an up-right arrow, hidden from screen readers and styled through `data-docket-new-tab`, and a visually hidden "(opens in new tab)" (Tailwind's `sr-only`).
 
-### React
-
-```jsx
-// resources/js/pages/Uploads/Show.jsx
-import { DocketProgress, useDocketPoll } from '@/docket'
-
-export default function Show() {
-  const run = useDocketPoll('run')
-
-  return <DocketProgress run={run} />
-}
-```
-
-### Blade
-
-```blade
-{{-- resources/views/uploads/show.blade.php --}}
-{{ $upload->latestRun?->ticket() }}
-
-{{-- or, to pass options, the component itself --}}
-<x-docket-progress :run="$upload->latestRun" />
-```
-
-A ticket renders the run's current snapshot, then follows its poll link until the run finishes. A `Run` renders once.
-
-### Livewire
-
-Keep the ticket in a property and refresh with `wire:poll`, as shown in [One Ticket, Every Surface](#one-ticket-every-surface). Each round trip renders the current snapshot.
-
-### Watch Page
-
-A browser that posts a form to a controller returning a ticket lands on `/docket/runs/{token}/watch`: a plain page with the progress bar that follows the run, checked by the same `view` policy. Publish its view with `php artisan vendor:publish --tag=docket-views` to restyle it.
-
 ## Console
+
+> [!NOTE]
+> `withProgressBar()` and `docket:watch` arrive in 0.9. Until then, a command can wrap its work in `Docket::run()` without the progress bar.
 
 Wrap a command's work in `Docket::run()`, and add a progress bar with `withProgressBar()`:
 
@@ -1370,15 +1317,7 @@ Gate::policy(Run::class, RunPolicy::class);
 
 ### What a Ticket Contains
 
-A ticket holds only the run's id, its read token, name, status, revision, poll interval and links, in every form: JSON, a page prop, a Livewire property or a queued payload. Rendered as HTML, it shows the snapshot's progress and counts, and embeds only its poll link. It includes the `cancel` and `retry` links only when the current user is allowed to use them. It **never** includes writer grants, capability secrets, the checkpoint, item content, any attribute of the subject, or the in-process `result()` of an inline run. The token locates a run; every read still goes through your policy, so revoking a user's access takes effect on their next poll.
-
-### Capability Mode
-
-Capability mode is for accountless callers, such as a keyless API, where there is no user for a policy to check. It is off by default and you turn it on for each run. A capability is a separate random secret with its own permissions (read, cancel, retry) and expiry. It is sent in the `Authorization` header, never in a URL. A run uses one mode: Docket never falls back to a capability when a policy check fails.
-
-### Writer Grants
-
-An external worker, such as a Python page processor, reports through a writer grant: a signed, expiring credential scoped to one run and one attempt. A writer grant is separate from every read token and capability, and it can't change a run's owner, access mode or expiry. Updates are signed requests that Docket checks for scope, replay and order.
+A ticket holds only the run's id, its read token, name, status, revision, poll interval and links, in every form: JSON, a page prop or a queued payload. It includes the `cancel` and `retry` links only when the current user is allowed to use them. It **never** includes secrets, the checkpoint, item content, any attribute of the subject, or the in-process `result()` of an inline run. The token locates a run; every read still goes through your policy, so revoking a user's access takes effect on their next poll.
 
 ## Retention
 
@@ -1420,7 +1359,7 @@ it('imports an upload', function () {
 });
 ```
 
-Tickets always return JSON, including for form posts. Browser redirects arrive with the planned watch page. For SQLite `:memory:` tests, configure a shared connection as shown in [the testing recipe](docs/reference.md#testing-with-sqlite-in-memory).
+Tickets always return JSON, including for form posts. For SQLite `:memory:` tests, configure a shared connection as shown in [the testing recipe](docs/reference.md#testing-with-sqlite-in-memory).
 
 ```php
 Docket::assertBatched(fn (PendingRun $run) => $run->name === 'units.build');
@@ -1513,7 +1452,7 @@ Horizon shows operators how queues and workers are doing. Docket shows your user
 
 ### Do I Need Inertia?
 
-No. Docket's routes return JSON, and the Blade component, Livewire and console work without it.
+No. Docket's routes return JSON that any client can read, and the console works without it. The Vue components take a ticket or snapshot from any source, not only an Inertia prop.
 
 ## Documentation
 

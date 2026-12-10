@@ -1,6 +1,6 @@
 # API Reference
 
-> API for Docket. Each entry is tagged with the milestone it belongs to. Every entry with a version number has shipped (the current release is in the [changelog](../CHANGELOG.md)). An entry tagged **planned** is designed but not built yet, so it is not in the package.
+> API for Docket. Each entry is tagged with the milestone it belongs to. Every entry tagged 0.1 through 0.8 has shipped (the current release is in the [changelog](../CHANGELOG.md)). An entry tagged **0.9** is planned for 0.9 ([#14](https://github.com/teylabs/docket/issues/14)) and is not in the package yet.
 
 Namespace `Tey\Docket` unless noted. **0.x** = the milestone that ships it (see Part 5).
 
@@ -44,7 +44,6 @@ Released in 0.1.0 ([#5](https://github.com/teylabs/docket/issues/5)):
 - [x] `PendingRun::dispatch()` and `dispatchSync()`, final status, expiry timestamps and completion callbacks. Item settlement and added work are implemented in #7; staleness reaping in #10.
 - [x] `Run::ticket()` and `Ticket`'s readonly fields, `run()`, `toArray()`, `jsonSerialize()` and JSON `toResponse()`; PHP serialization carries the ticket fields only.
 - [x] `RunDispatched` and `RunFinished`, after Docket's commit, with stable event ids.
-- [ ] Browser redirects and rendered progress surfaces (0.2).
 
 Released in 0.1.0 ([#6](https://github.com/teylabs/docket/issues/6)):
 
@@ -55,7 +54,7 @@ Released in 0.1.0 ([#6](https://github.com/teylabs/docket/issues/6)):
 - [x] `Docket::current()` uses a scoped stack that unwinds in `finally`, with queue exit resets and Octane request, task and tick boundary resets. Synchronous queue work restores its caller's stack.
 - [x] Parent/child persistence and roll-up (#8).
 - [x] Depth and loop protection (#9).
-- [ ] Progress bars (0.2).
+- [ ] Progress bars (0.9, [#14](https://github.com/teylabs/docket/issues/14)).
 
 Released in 0.1.0 ([#7](https://github.com/teylabs/docket/issues/7)):
 
@@ -80,7 +79,7 @@ Released in 0.1.0 ([#8](https://github.com/teylabs/docket/issues/8)):
 - [x] `PendingRun::detached()` keeps the child listed but excludes its progress and status from the parent's roll-up. Cancelled children count only in `children.total` and do not make a parent partial.
 - [x] Depth enforcement, linked top-level runs and loop rescue (#9).
 - [x] Children HTTP pages and the default policy (#12).
-- [ ] Tree UI and console watchers (planned, [#14](https://github.com/teylabs/docket/issues/14)).
+- [ ] Tree UI and console watchers (0.9, [#14](https://github.com/teylabs/docket/issues/14)).
 
 Released in 0.1.0 ([#9](https://github.com/teylabs/docket/issues/9)):
 
@@ -177,7 +176,7 @@ When `add()` enqueueing fails, Docket records `run.failed` and stops later deliv
 | --- | --- | --- |
 | `run(string\|Closure $name, ?Closure $callback = null): Ticket` | Run the closure now, in this process, as a run (inside an active run, as a child of it, up to `docket.max_depth` levels). The closure receives `Run $run`. Returns the run's ticket, with the closure's return value on `result()` . Any exception fails the run as `run.exception` and is rethrown. Without a name, the run is named `closure`. | 0.1 |
 | `current(): ?Run` | The innermost run whose work is executing now: inside a `run()` closure or a `Docketable` job's `handle()`. `null` otherwise. A stack: a child pops when it finishes, even on exception; reset between requests and jobs (Octane-safe). | 0.1 |
-| `about()`, `by()`, `name()`, `total()`, `expiresAt()`, `then()`, `catch()`, `finally()`, `withProgressBar()`, … | Each starts a new `PendingRun` with that option set, so an inline run can take options: `Docket::about($model)->run(...)`. | 0.1 |
+| `about()`, `by()`, `name()`, `total()`, `expiresAt()`, `then()`, `catch()`, `finally()`, `withProgressBar()`, … | Each starts a new `PendingRun` with that option set, so an inline run can take options: `Docket::about($model)->run(...)`. | 0.1; `withProgressBar()` 0.9 |
 | `job(object\|Closure $job): PendingRun` | A pending run for one queued job or closure. A closure receives `Run $run`. | 0.1 |
 | `batch(iterable $jobs): PendingRun` | A pending run for a Laravel batch. A member can be a job or an array (a chain). | 0.1 |
 | `chain(array $jobs): PendingRun` | A pending run for a Laravel chain. | 0.1 |
@@ -201,17 +200,16 @@ When `add()` enqueueing fails, Docket records `run.failed` and stops later deliv
 | `then(Closure $callback): static` | Called with `Run` when the run succeeds. | 0.1 |
 | `catch(Closure $callback): static` | Called with `Run` when the run ends as failed. | 0.1 |
 | `finally(Closure $callback): static` | Called with `Run` on any final status. | 0.1 |
-| `withProgressBar(OutputStyle $output): static` | Draw a progress bar and summary during `run()` or `dispatchSync()`. | planned |
+| `withProgressBar(OutputStyle $output): static` | Draw a progress bar and summary during `run()` or `dispatchSync()`. | 0.9 |
 | `dispatch(): Ticket` | Save the run, queue the work (after commit inside a transaction) and return a ticket. | 0.1 |
 | `dispatchSync(): Ticket` | Run the pending job in this process, including added jobs. The ticket's status is the status when it returns. | 0.1 |
 | `run(string\|Closure $name, ?Closure $callback = null): Ticket` | Run a closure inline with this pending run's options (see the facade's `run()`). A pending run built from `job()`, `batch()` or `chain()` can't `run()`; use `dispatchSync()`. | 0.1 |
 | `detached(): static` | Inside a run, dispatch a linked child the parent doesn't wait for and doesn't roll up. | 0.1 |
 | `linkedTo(Run\|Ticket\|null $run): static` | Start a new top-level run (depth 0) linked back to `$run`, the escape hatch from `docket.max_depth`. It never holds `$run` open or counts in its roll-up. `null` is a no-op, so `->linkedTo(Docket::current())` is safe outside a run. Works on `run()`, `job()`, `batch()`, `chain()` and `dispatch()`. | 0.1 |
 | `allowRepeat(): static` | Allow this dispatch's work to repeat an ancestor's exact fingerprint without failing as `run.loop_detected`. Use it only for deliberate identical passes. | 0.1 |
-| `withCapability(array $permissions): static` | Use capability mode for this run. | planned |
 | Readable properties: `name`, `subject`, `initiator`, `jobs` | For fake assertions. | 0.1 |
 
-### `Ticket` (value object; `JsonSerializable`, `Arrayable`, `Responsable`; `Htmlable` and `Wireable` are planned; not `Stringable`, as ruled)
+### `Ticket` (value object; `JsonSerializable`, `Arrayable`, `Responsable`; not `Stringable`, as ruled)
 
 | Signature | Meaning | Ms |
 | --- | --- | --- |
@@ -223,12 +221,9 @@ When `add()` enqueueing fails, Docket records `run.failed` and stops later deliv
 | `run(): Run` | Load the run. | 0.1 |
 | `result(): mixed` | The closure's return value, from a ticket returned by `Docket::run()`. In-process only: held on this object, never serialized or stored. On a queued dispatch's ticket it throws `Tey\Docket\Exceptions\ResultNotAvailable` ("queued work finishes later; read `$ticket->run()->result` once it's finished") . | 0.1 |
 | `toArray(): array` / `jsonSerialize(): array` | The ticket JSON (Part 3). Links are resolved against the current user. | 0.1 |
-| `toResponse($request): Response` | When the request expects JSON: `202` when unfinished, `200` when finished, with a `Location` header set to the poll link. Otherwise a `303` redirect to the watch page (in 0.1, always JSON). | 0.1 JSON, 0.2 redirect |
-| `url(): string` | The watch page URL, or the poll link when the watch page is off. | planned |
-| `toHtml(): string` | Loads the run and renders `<x-docket-progress>` with its current snapshot. | planned |
-| `toLivewire(): array` / `static fromLivewire($value): static` | Livewire round trip: the ticket fields only; rehydrates by id. | planned |
+| `toResponse($request): Response` | Always JSON: `202` when unfinished, `200` when finished, with a `Location` header set to the poll link. | 0.1 |
 
-The ticket is the hand-out side; `Run` is the read and report side. An inline run has no dispatch response, so its ticket comes from `$run->ticket()`. `Run::ticket()` and `Ticket::run()` convert between them. A ticket never loads or serializes the subject, checkpoint, items, writer grants, capability secrets or its in-process `result()`.
+The ticket is the hand-out side; `Run` is the read and report side. An inline run has no dispatch response, so its ticket comes from `$run->ticket()`. `Run::ticket()` and `Ticket::run()` convert between them. A ticket never loads or serializes the subject, checkpoint, items, secrets or its in-process `result()`.
 
 ### `Run` (Eloquent model)
 
@@ -276,7 +271,6 @@ Reporting (inside the work; returns `static` unless noted):
 | `add(object\|iterable $jobs, bool $allowRepeat = false)` | Queue more jobs into this run; succeeded keys are skipped. An inline run with added jobs finishes when they do. Exact repeats fail the run unless `allowRepeat: true`. | 0.1 |
 | `fail(string $code, array $params = []): void` | End the run as failed with a user-safe code. In a queued job, the job isn't retried. Inside `Docket::run()`, it throws `RunFailed`, which `run()` records and rethrows. | 0.1 |
 | `throwIfCancelled(): void` | Stop at a safe point if cancellation was requested. | 0.1 |
-| `writerGrant(): WriterGrant` | A signed, expiring grant for an external worker. | planned |
 
 ### `RunStatus` (enum, string-backed)
 
@@ -320,7 +314,7 @@ Each has `string $id` (stable, for deduplication) and `Run $run`. Delivery is at
 | `docket:prune` | Delete expired runs (items and logs cascade); fail stale runs as `run.stalled`. | 0.1 |
 | `docket:prune --stale` | Fail stale runs only, without deleting expired runs. | 0.2 |
 | `docket:prune --expired` | Delete expired finished runs only, without failing stale runs. | 0.2 |
-| `docket:watch {run} {--depth=1}` | Follow a run by token, or the newest run with that name, until it finishes. Prints the root's roll-up, then one line per child (to `--depth` levels) with status, progress and latest log entry. | planned |
+| `docket:watch {run} {--depth=1}` | Follow a run by token, or the newest run with that name, until it finishes. Prints the root's roll-up, then one line per child (to `--depth` levels) with status, progress and latest log entry. | 0.9 |
 
 Implemented for 0.2 (#39):
 
@@ -338,7 +332,7 @@ Check stale runs every minute so lost children do not leave parents waiting. Del
 
 ### Authorization
 
-Implemented for 0.2, unreleased (#38):
+Implemented for 0.2 (#38):
 
 - [x] Opt-in `Tey\Docket\Policies\SubjectRunPolicy`, registered with `Gate::policy(Run::class, SubjectRunPolicy::class)`. The default `Tey\Docket\Policies\RunPolicy` remains initiator-only.
 - [x] Subject-based access to initiator-less runs, tenant resolution through the container, and separate read/control permissions using Laravel policies.
@@ -395,7 +389,7 @@ The policy requires an authenticated viewer and uses that viewer, including an e
 
 ### Routes
 
-The table in the README. Package JSON routes: 0.1. The watch page: planned. The external update route `POST /docket/runs/{id}/updates` (writer grants): planned. The event stream `GET /docket/runs/{token}/stream` (streamed mode): 0.4. The runs list `GET /docket/runs` (`docket.runs`) and its stream `GET /docket/runs/stream` (`docket.runs.stream`): 0.6.
+The table in the README. Package JSON routes: 0.1. The event stream `GET /docket/runs/{token}/stream` (streamed mode): 0.4. The runs list `GET /docket/runs` (`docket.runs`) and its stream `GET /docket/runs/stream` (`docket.runs.stream`): 0.6.
 
 Released in 0.1.0 (#12):
 
@@ -405,20 +399,15 @@ Released in 0.1.0 (#12):
 - [x] Cursor pages contain at most 100 entries. Children are policy-filtered before public cursor boundaries are chosen; expired children are omitted. Items and logs use ascending ids; children use creation time, then id. Invalid status filters or cursors return Laravel's 422 validation response.
 - [x] All package responses use JSON and `Cache-Control: private, no-store`. Snapshot polling is limited per viewer and run to one request per `poll_after_ms`, rounded up to whole seconds (at least one); guests allowed by an application policy are keyed by IP. Faster polls return 429 with `Retry-After`. Items, logs and children can be fetched alongside a snapshot.
 
-### JavaScript (Vue; the React surface is planned and will share these names)
+### JavaScript (Vue)
 
 | Export | Meaning | Ms |
 | --- | --- | --- |
-| `useDocketPoll(prop: string, options?: { interval?: number, reloadOnFinish?: string[] })` | Returns the live snapshot (a Vue ref, or a React value) for a page prop that holds a ticket or a snapshot. It polls `links.poll`, stops at a final status and follows a changed prop. `reloadOnFinish` makes Inertia reload those props once the run finishes. | planned |
 | `useDocketRun(source, { mode?, request? })` | Follows one run from a ticket, snapshot, ref or getter: `run`, `unavailable`, `follow()`, `retry()`, `stop()`. `request(method, url)` makes the poll and retry calls through the app's own HTTP client and resolves to `{ ok, status, headers.get(), json() }` (a `fetch` `Response` fits); `fetchRequest`, the default, is `fetch` with the XSRF header (0.8.2). Vue only. | 0.3 |
 | `<DocketProgress :run>` | Renders a snapshot or ticket: step, bar (indeterminate without a total), counts, final state, `aria-live`. | 0.2 |
 | `useDocketRuns(filter, { mode?, prefix?, request? })` | Headless runs-in-progress list: `rows` (the server's row descriptors, minus finished rows past `linger_until`), `list`, `connection`, `refresh()`, `stop()`. Fast polling while active, slow while idle, paused while hidden; `streamed` mode with a polling fallback. Keeps no clock unless a finished row lingers: one timeout to the next `linger_until`, none while hidden, and an unchanged poll keeps the current list (0.6.8). Vue only. | 0.6 |
 | `<DocketRunsList :rows>` / `<DocketRunsWidget :filter>` | Render rows as the server described them; the widget adds the transport. Props: `title`, `hideWhenEmpty`, `linger`, `mode`, `prefix`, `request` (0.8.2); a `row` slot. Inline parts are separated by explicit spaces, so a host formatter can't run them together (0.6.9). Vue only. | 0.6 |
-| `<DocketTree :run>` | The root's `<DocketProgress>` plus a live list of its children (status, progress, latest log code), read from `links.children`. Only children the viewer may view appear. | planned |
-
-### Blade
-
-`<x-docket-progress :run="$run" />` renders a `Run`, a `Ticket` or `null`. `{{ $ticket }}` renders the same component through `Htmlable`. The watch page (`docket::watch` view, published with `docket-views`) uses it too. Planned: not built yet.
+| `<DocketTree :run>` | The root's `<DocketProgress>` plus a live list of its children (status, progress, latest log code), read from `links.children`. Only children the viewer may view appear. Unstyled and kit sets. | 0.9 |
 
 ### Fake (`Docket::fake()` → `Tey\Docket\Testing\DocketFake`)
 
@@ -447,7 +436,3 @@ Reporting assertions match recorded values, not just the latest value. Optional 
 A faked `dispatch()` returns a `Ticket` with status `queued` and queues nothing. A faked `run()` still runs the closure, with a `FakeRun` that is also `Docket::current()`, and returns a ticket whose `result()` is the closure's return value.
 
 `FakeRun` (from `withFakeDocket()` or a faked `run()`) exposes `name`, `subject` and `initiator`, and records and asserts: `assertStep($label)`, `assertTotal($units)`, `assertItemSucceeded($key, ?$code)`, `assertItemFailed($key, ?$code)`, `assertItemSkipped($key, ?$code)`, `assertLogged($code, ?$params)`, `assertResult($reference)`, `assertCheckpoint($position)`, `assertAdded(string|Closure $job)`, `assertFailed($code)`. 0.1.
-
-### Optional Concierge integration (ships in tey/concierge)
-
-`Concierge::docket()` returns the same `Docket` builder, plus a team- and member-aware default `Run` policy. It adds no new vocabulary. 0.3, tracked on the Concierge side.
