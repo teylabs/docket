@@ -1033,6 +1033,21 @@ Every surface reads the same snapshot.
 
 ### Vue and Inertia
 
+**On tey/kit?** Publish the kit-drawn set too. It has the same props, events and slots as the unstyled components below, drawn with kit parts: the kit `Checklist` for steps, `Meter` for a known total, `Spinner` otherwise, `Badge` for failed and skipped counts, `Alert` for a failure with Retry, `Button` for Download (primary) and View, the kit `Modal` for `DocketRunModal`, and a kit `List` with tone badges for the runs list. It follows the kit's tokens in light and dark.
+
+```bash
+php artisan vendor:publish --tag=docket-vue   # the helpers the kit set imports
+php artisan vendor:publish --tag=docket-kit   # -> resources/js/docket/kit
+```
+
+```vue
+<script setup lang="ts">
+import { DocketRunDialog } from '@/docket/kit'
+</script>
+```
+
+The kit set imports from `@kit/ui`, so it needs an app on tey/kit. Without the kit, use the unstyled components:
+
 Publish the components into your app, then import them from `@/docket`:
 
 ```bash

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- A tey/kit-drawn set of the Vue components, published with `--tag=docket-kit` into `resources/js/docket/kit`: `DocketProgress`, `DocketRunDialog`, `DocketRunModal`, `DocketRunsList` and `DocketRunsWidget`, with the same props, events and slots as the unstyled set. Steps draw as the kit `Checklist`, a known total as `Meter`, counts as `Badge`s, a failure as an `Alert` with Retry, Download as the one primary `Button`, the modal as the kit `Modal`, and the runs list as a kit `List` with tone badges, in light and dark. Apps on the kit should use it instead of styling the `data-docket-*` hooks.
+
+### Changed
+
+- `--tag=docket-vue` publishes only the unstyled components and the helpers (`.vue` and `.ts` files), not the kit-drawn set or the package's own `*.test.mjs` files.
+
 ## [0.7.3] - 2026-11-17
 
 Features affected: runs started with an idempotency key.
