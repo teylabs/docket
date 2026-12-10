@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use Tey\Docket\Events\RunFinished;
 use Tey\Docket\Facades\Docket;
 use Tey\Docket\ItemStatus;
 use Tey\Docket\Run;
@@ -115,6 +116,21 @@ it('runs each request inside the host context, given the run its token names, be
 
     expect($context->seen)->toBe($wrapped ? [$run->id, $run->id, null] : [])->and($context->tenant)->toBeNull();
 })->with(['without the hook' => false, 'with the hook' => true]);
+
+it('fails a stale run when it is read, with no scheduler, and only once', function () {
+    freezeTime();
+    Event::fake([RunFinished::class]);
+    $run = Run::create(['name' => 'stale', 'status' => RunStatus::Running, 'stale_after' => 10, 'initiator_type' => User::class, 'initiator_id' => '1']);
+
+    travel(10)->seconds();
+    expect(getJson('/docket/runs/'.$run->token)->assertOk()->json('status'))->toBe('running')
+        ->and(Docket::find($run->token)?->finished())->toBeFalse();
+
+    travel(3)->seconds();
+    expect(getJson('/docket/runs/'.$run->token)->assertOk()->json('status'))->toBe('failed')
+        ->and(Docket::find($run->token)?->error)->toBe(['code' => 'run.stalled', 'params' => []]);
+    Event::assertDispatchedTimes(RunFinished::class, 1);
+});
 
 it('honours a replacement policy and rechecks revoked access before throttling', function () {
     Gate::policy(Run::class, ReadOnlyRunPolicy::class);

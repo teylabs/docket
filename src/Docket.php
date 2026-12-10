@@ -49,7 +49,10 @@ class Docket
 
     public function find(string $token): ?Run
     {
-        return Run::where('token', $token)->first();
+        $run = Run::where('token', $token)->first();
+
+        // A run whose worker died is failed on read, so an app without a frequent `docket:prune --stale` still answers it.
+        return $run !== null && Dispatch\Staleness::reap($run) ? $run->refresh() : $run;
     }
 
     public function job(object $job): PendingRun

@@ -10,6 +10,7 @@ use Illuminate\Support\Sleep;
 use Illuminate\Validation\Rule;
 use LogicException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Tey\Docket\Dispatch\Staleness;
 use Tey\Docket\ItemStatus;
 use Tey\Docket\Listing\RunList;
 use Tey\Docket\Run;
@@ -197,6 +198,7 @@ class RunController
         $run = Run::query()->where('token', $token)->first();
         abort_if($run === null || $run->expires_at?->lessThanOrEqualTo(now()) || Gate::denies('view', $run), 404);
 
-        return $run;
+        // A run whose worker died is failed on read, so an app without a frequent `docket:prune --stale` still answers it.
+        return Staleness::reap($run) ? $run->refresh() : $run;
     }
 }

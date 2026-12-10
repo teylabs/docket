@@ -11,6 +11,8 @@
 ### Changed
 
 - `--tag=docket-vue` publishes only the unstyled components and the helpers (`.vue` and `.ts` files), not the kit-drawn set or the package's own `*.test.mjs` files. (#81)
+- `--tag=docket-vue` publishes only the unstyled components and the helpers (`.vue` and `.ts` files), not the kit-drawn set or the package's own `*.test.mjs` files.
+- Reading a run fails it as `run.stalled` once it is past its stale interval, the same check `docket:prune --stale` makes: its poll and stream routes and `Docket::find()` do it, once, under a row lock. An app without a frequent scheduler (one that hibernates between requests) now answers a dead run as failed on its next poll instead of after the next prune. (#85)
 
 ## [0.7.3] - 2026-11-17
 
