@@ -89,13 +89,14 @@ it('shows a browser with an expired link a plain page with a way back, and keeps
 
     foreach ([fn () => actingAs(new User(['id' => 1])), fn () => auth()->forgetGuards()] as $as) {
         $as();
-        get($link, ['Accept' => 'text/html,application/xhtml+xml'])->assertForbidden()
-            ->assertHeader('Content-Type', 'text/html; charset=utf-8')
+        $page = get($link, ['Accept' => 'text/html,application/xhtml+xml'])->assertForbidden()
             ->assertHeaderMissing('Location')
             ->assertSee('This link has expired')
             ->assertSee('href="/reports"', false)
             ->assertSee('Back to reports')
             ->assertDontSee('%PDF');
+        // Older Symfony versions (Laravel 12's lowest) write the charset in upper case.
+        expect(strtolower((string) $page->headers->get('Content-Type')))->toBe('text/html; charset=utf-8');
         getJson($link)->assertForbidden()->assertExactJson(['message' => 'Invalid signature.']);
     }
 });

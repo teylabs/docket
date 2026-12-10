@@ -38,9 +38,10 @@ it('streams the snapshot once and ends when the run has already finished', funct
     $run = Run::create(['name' => 'export', 'status' => RunStatus::Succeeded, 'finished_at' => now(), 'initiator_type' => User::class, 'initiator_id' => '1']);
 
     $response = get('/docket/runs/'.$run->token.'/stream')->assertOk()
-        ->assertHeader('Content-Type', 'text/event-stream; charset=utf-8')
         ->assertHeader('X-Accel-Buffering', 'no')
         ->assertHeader('Cache-Control', 'no-store, private');
+    // Older Symfony versions (Laravel 12's lowest) write the charset in upper case.
+    expect(strtolower((string) $response->headers->get('Content-Type')))->toBe('text/event-stream; charset=utf-8');
     $frames = frames($response->streamedContent());
 
     expect($frames[0]['retry'])->toBe('2000')
