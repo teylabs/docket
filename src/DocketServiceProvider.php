@@ -85,6 +85,7 @@ class DocketServiceProvider extends ServiceProvider
                 ->mapWithKeys(fn (string $file) => [$vue.'/'.$file => resource_path('js/docket/'.$file)])
                 ->all(), 'docket-vue');
 
+            // Deprecated (0.10): apps on tey/kit draw the run UI with a kit recipe over the docket-vue composables.
             $this->publishes([
                 __DIR__.'/../resources/js/docket/kit' => resource_path('js/docket/kit'),
             ], 'docket-kit');
