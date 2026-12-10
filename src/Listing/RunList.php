@@ -140,7 +140,8 @@ class RunList
 
     /**
      * The rows for a filter that the viewer may view: active runs first (newest first), then runs that finished within the
-     * linger window. At most `limit` rows, after reading at most `docket.runs.scan` candidates.
+     * linger window. At most `limit` rows, after reading at most `docket.runs.scan` candidates. With `contextUsing()`, the hook
+     * wraps each candidate's policy check and row, given that run.
      *
      * @param  RunFilter  $filter
      * @return list<array<string, mixed>>
@@ -166,11 +167,17 @@ class RunList
                     break 2;
                 }
 
-                if ($run->expires_at?->lessThanOrEqualTo($now) || Gate::forUser($viewer)->denies('view', $run)) {
+                if ($run->expires_at?->lessThanOrEqualTo($now)) {
                     continue;
                 }
 
-                $row = $this->row($run, $linger, $now, $viewer);
+                // Each row's policy check and links run inside the host's context for that run, as a single run's routes do, so a
+                // hook that enters the run's tenant covers every row of a list that spans tenants.
+                $row = $this->inContext(request(), $run, fn () => Gate::forUser($viewer)->allows('view', $run) ? $this->row($run, $linger, $now, $viewer) : null);
+
+                if ($row === null) {
+                    continue;
+                }
 
                 if (is_string($row['linger_until']) && Carbon::parse($row['linger_until'])->lessThan($now)) {
                     continue;
