@@ -54,6 +54,11 @@ it('never creates a second run when another request starts the same one at the s
     config(['queue.default' => 'null']);
     $database = config('database.connections.testing');
     config(['database.connections.racer' => $database]);
+    if ($database['driver'] === 'sqlite') {
+        // In SQLite's default rollback journal, this request's open transaction can keep the racer from committing until the
+        // busy timeout, and Laravel then retries the transaction without the race (seen on Windows runners, #87). WAL lets it commit.
+        DB::connection('testing')->statement('PRAGMA journal_mode = wal');
+    }
     $competitor = null;
     // The other request inserts the same active run on its own connection after this one has looked and found nothing.
     Run::creating(function (Run $run) use (&$competitor) {
@@ -68,7 +73,9 @@ it('never creates a second run when another request starts the same one at the s
 
     $ticket = Docket::job(new RecordWork)->name('report.preview')->uniqueBy('pdf')->dispatch();
 
-    expect($ticket->id)->toBe($competitor)
+    expect($competitor)->not->toBeNull()
+        ->and(DB::connection('racer')->table('docket_runs')->where('id', $competitor)->exists())->toBeTrue()
+        ->and($ticket->id)->toBe($competitor)
         ->and(Run::query()->where('name', 'report.preview')->count())->toBe(1);
 });
 
