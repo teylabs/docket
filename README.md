@@ -1359,7 +1359,7 @@ it('imports an upload', function () {
 });
 ```
 
-Tickets always return JSON, including for form posts. For SQLite `:memory:` tests, configure a shared connection as shown in [the testing recipe](docs/reference.md#testing-with-sqlite-in-memory).
+Tickets always return JSON, including for form posts. SQLite `:memory:` tests need no setup: Docket shares the in-memory connection (see [the testing recipe](docs/reference.md#testing-with-sqlite-in-memory)).
 
 ```php
 Docket::assertBatched(fn (PendingRun $run) => $run->name === 'units.build');

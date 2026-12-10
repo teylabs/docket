@@ -7,6 +7,7 @@ use Illuminate\Database\Schema\Grammars\SQLiteGrammar;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tey\Docket\Database\Connection;
+use Tey\Docket\Facades\Docket;
 
 it('reuses its generated connection while Laravel temporarily makes it the default', function () {
     $original = DB::getDefaultConnection();
@@ -83,3 +84,28 @@ it('honours an explicitly configured connection during a default switch', functi
         DB::setDefaultConnection($original);
     }
 });
+
+it('shares an in-memory SQLite default connection, so runs and app tables are in one database', function () {
+    $original = DB::getDefaultConnection();
+    config(['database.connections.memory' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']]);
+
+    try {
+        DB::setDefaultConnection('memory');
+        expect(app(Connection::class)->name())->toBe('memory');
+
+        $this->artisan('migrate', ['--database' => 'memory', '--path' => realpath(__DIR__.'/../../database/migrations'), '--realpath' => true])->assertSuccessful();
+        Schema::connection('memory')->create('notes', fn (Blueprint $table) => $table->id());
+        DB::connection('memory')->table('notes')->insert(['id' => 7]);
+
+        $ticket = Docket::run('notes.count', fn () => DB::table('notes')->count());
+
+        expect($ticket->result())->toBe(1)
+            ->and(DB::connection('memory')->table('docket_runs')->where('id', $ticket->id)->value('status'))->toBe('succeeded');
+    } finally {
+        DB::setDefaultConnection($original);
+    }
+});
+
+it('keeps a separate connection for a file-backed SQLite default', function () {
+    expect(app(Connection::class)->name())->toBe('docket_'.DB::getDefaultConnection());
+})->skip(fn () => (bool) getenv('DOCKET_TEST_PGSQL_DATABASE'), 'PostgreSQL run');
