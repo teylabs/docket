@@ -73,7 +73,7 @@ it('preserves unspecified route defaults and replaces middleware lists', functio
 it('publishes the Vue components under docket-vue to the README\'s @/docket folder, without the kit-drawn set', function () {
     $vue = DocketServiceProvider::pathsToPublish(DocketServiceProvider::class, 'docket-vue');
 
-    foreach (['index.ts', 'run.ts', 'runs.ts', 'useDocketRun.ts', 'useDocketRuns.ts', 'DocketProgress.vue', 'DocketRunModal.vue', 'DocketRunDialog.vue', 'DocketRunsWidget.vue', 'ExternalLinkIcon.vue'] as $file) {
+    foreach (['index.ts', 'run.ts', 'runs.ts', 'useDocketRun.ts', 'useDocketRuns.ts', 'DocketProgress.vue', 'DocketRunModal.vue', 'DocketRunDialog.vue', 'DocketRunsWidget.vue', 'DocketTree.vue', 'useDocketChildren.ts', 'ExternalLinkIcon.vue'] as $file) {
         expect($vue)->toContain(resource_path('js/docket/'.$file));
     }
     foreach ($vue as $source => $target) {
@@ -85,7 +85,7 @@ it('publishes the kit-drawn components under docket-kit beside the shared helper
     $kit = DocketServiceProvider::pathsToPublish(DocketServiceProvider::class, 'docket-kit');
 
     expect(array_values($kit))->toBe([resource_path('js/docket/kit')]);
-    foreach (['index.ts', 'DocketProgress.vue', 'DocketRunModal.vue', 'DocketRunDialog.vue', 'DocketRunsList.vue', 'DocketRunsWidget.vue'] as $file) {
+    foreach (['index.ts', 'DocketProgress.vue', 'DocketRunModal.vue', 'DocketRunDialog.vue', 'DocketRunsList.vue', 'DocketRunsWidget.vue', 'DocketTree.vue'] as $file) {
         expect(array_key_first($kit).'/'.$file)->toBeFile();
     }
 });
