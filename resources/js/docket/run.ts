@@ -149,9 +149,12 @@ export const fetchRequest: DocketRequest = (method, url) => {
     const headers: Record<string, string> = { Accept: 'application/json' };
     const token = method === 'POST' ? xsrfToken() : null;
     if (token) headers['X-XSRF-TOKEN'] = token;
+    // Each flagged word sits on its own short statement under its own marker, so an app formatter that rewraps a published copy cannot move it out of reach.
+    // inertia.pure: package marks Docket's requests as XHR so Laravel answers them as JSON
+    headers['X-Requested-With'] = 'XMLHttpRequest';
 
     // inertia.pure: package Docket's run and runs-list endpoints; an app that routes requests through its own client passes `request`
-    return fetch(url, { method, headers: { ...headers, 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+    return fetch(url, { method, headers, credentials: 'same-origin' });
 };
 
 /**

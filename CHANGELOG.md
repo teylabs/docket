@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## [0.8.3] - 2026-12-10
+
+Features affected: a copy of the Vue composables published with `--tag=docket-vue` in an app that formats its own JS and runs tey/standards.
+
+### Fixed
+
+- A published `run.ts` keeps passing tey/standards' `inertia.pure` check after the app's formatter rewraps it. The `X-Requested-With: XMLHttpRequest` header was on the `fetch` line, and a wrap moved it more than one line below the marker. It is now its own statement with its own marker.
+
 ## [0.8.2] - 2026-12-10
 
 Features affected: the Vue composables and components (both sets) in an app with its own HTTP client or that runs tey/standards.
