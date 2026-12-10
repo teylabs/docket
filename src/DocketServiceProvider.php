@@ -71,7 +71,7 @@ class DocketServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([Console\Prune::class]);
+            $this->commands([Console\Prune::class, Console\Watch::class]);
 
             $this->publishes([
                 __DIR__.'/../config/docket.php' => config_path('docket.php'),

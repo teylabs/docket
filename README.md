@@ -441,20 +441,20 @@ php artisan docket:watch shards.rebuild
 ```
 
 ```text
- shards.rebuild   running     5,720 of 10,000 (57%)   children 10 · 6 running · 3 succeeded · 1 failed
- ├ shard.1        succeeded   1,000 of 1,000 (100%)   shard.indexed
- ├ shard.2        succeeded   1,000 of 1,000 (100%)   shard.indexed
- ├ shard.3        succeeded   1,000 of 1,000 (100%)   shard.indexed
- ├ shard.4        failed        410 of 1,000 (41%)    run.failed
- ├ shard.5        running       820 of 1,000 (82%)    rows.staged
- ├ shard.6        running       640 of 1,000 (64%)    rows.staged
- ├ shard.7        running       500 of 1,000 (50%)    rows.staged
- ├ shard.8        running       300 of 1,000 (30%)    rows.staged
- ├ shard.9        running        50 of 1,000 (5%)     shard.started
- └ shard.10       queued          0 of 1,000 (0%)
+ shards.rebuild  running    5,720 of 10,000 (57%)     children 10 · 6 running · 3 succeeded · 1 failed
+ ├ shard.1       succeeded  1,000 of 1,000 (100%)     shard.indexed
+ ├ shard.2       succeeded  1,000 of 1,000 (100%)     shard.indexed
+ ├ shard.3       succeeded  1,000 of 1,000 (100%)     shard.indexed
+ ├ shard.4       failed     410 of 1,000 (41%)        run.failed
+ ├ shard.5       running    820 of 1,000 (82%)        rows.staged
+ ├ shard.6       running    640 of 1,000 (64%)        rows.staged
+ ├ shard.7       running    500 of 1,000 (50%)        rows.staged
+ ├ shard.8       running    300 of 1,000 (30%)        rows.staged
+ ├ shard.9       running    50 of 1,000 (5%)          shard.started
+ └ shard.10      queued     0 of 1,000 (0%)
 ```
 
-It redraws until the root finishes, then prints the final roll-up. Pass `--depth=2` to show grandchildren.
+It redraws in place every second (`--interval`) until the root finishes, and leaves the final tree on screen. Pass `--depth=2` to show grandchildren, or `--depth=0` for the root alone. Without a terminal, as in a deploy log, it prints a new frame only when something changed. It exits with `1` when the run failed or was cancelled, so a script can stop on it. The console is the operator's own, so it shows every child, without a viewer's policy.
 
 ### In Vue
 
@@ -1222,14 +1222,14 @@ The command's run is recorded like any other, so a page or `docket:watch` can fo
  legacy.import · import
  1200/1200 [▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓] 100%  12 secs  24 MiB
 
- Succeeded  1,188   Failed  12 (row.invalid 9, row.duplicate 3)   Skipped  0
+ partial  Succeeded 1,188   Failed 12 (row.invalid 9, row.duplicate 3)   Skipped 0
 ```
 
 Follow a queued run from any terminal by token or name:
 
 ```bash
 php artisan docket:watch rows.import
-# -> rows.import · validate · 340 of 1,200 · 3 failed
+# -> rows.import  running  340 of 1,200 (28%)  rows.staged
 ```
 
 ## Authorization
