@@ -6,6 +6,7 @@ use Closure;
 use DateTimeInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 
 /** @api */
 class Docket
@@ -24,6 +25,16 @@ class Docket
     public function runs(): Listing\RunList
     {
         return app(Listing\RunList::class);
+    }
+
+    /**
+     * Wraps every request to Docket's routes and each stream tick in the host's context, given the run (null on the runs list).
+     *
+     * @param  Closure(Closure(): mixed, Request, ?Run): mixed  $wrap
+     */
+    public function contextUsing(Closure $wrap): Listing\RunList
+    {
+        return $this->runs()->contextUsing($wrap);
     }
 
     /**

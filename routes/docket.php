@@ -2,12 +2,13 @@
 
 use Illuminate\Support\Facades\Route;
 use Tey\Docket\Http\OutputSignature;
+use Tey\Docket\Http\RunContext;
 use Tey\Docket\Http\RunController;
 use Tey\Docket\Http\RunListController;
 use Tey\Docket\Http\RunRequest;
 
 Route::prefix(config()->string('docket.routes.prefix'))
-    ->middleware([RunRequest::class, ...config()->array('docket.routes.middleware')])
+    ->middleware([RunRequest::class, ...config()->array('docket.routes.middleware'), RunContext::class])
     ->name('docket.')
     ->group(function (): void {
         Route::get('runs', [RunListController::class, 'index'])->name('runs');
