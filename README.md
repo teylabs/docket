@@ -5,7 +5,7 @@
 
 > [!NOTE]
 > Docket is released as 0.x, so its API can still change between minor versions; [docs/reference.md](docs/reference.md) tags every entry with the version it landed in.
-> Released: runs, items and logs, queued and inline runs, JSON tickets, reporting from the work, run trees, loop protection, cancel and retry, pruning, testing fakes, the package JSON routes with tenant-scoped access, run outputs, a streamed mode over Server-Sent Events, and the Vue components (`useDocketRun`, `<DocketProgress>`, `<DocketRunModal>`, `<DocketRunDialog>`, the runs list). Coming in 0.9: the console surfaces (`docket:watch` and `withProgressBar()`) and `<DocketTree>`. Sections that describe them are marked 0.9.
+> Released: runs, items and logs, queued and inline runs, JSON tickets, reporting from the work, run trees, loop protection, cancel and retry, pruning, testing fakes, the package JSON routes with tenant-scoped access, run outputs, a streamed mode over Server-Sent Events, and the Vue components (`useDocketRun`, `<DocketProgress>`, `<DocketRunModal>`, `<DocketRunDialog>`, `<DocketTree>`, the runs list), and the console surfaces (`docket:watch` and `withProgressBar()`).
 
 Docket wraps any piece of work in your Laravel app, from one statement to a queued import of a million rows, in a run: a durable record that it happened, with a ticket you can hand to a page, a console or an API client. Code running inside the work, down to a model observer, can report to the run as it goes. Long work usually means a spinner, a status column, a progress table and a polling endpoint written for each feature. With Docket, each one reads the same status, even after a reload, and can retry only the rows that failed.
 
@@ -61,7 +61,7 @@ HTTP/1.1 202 Accepted
 - **One ticket, wherever it goes:** return it from a controller for a JSON response, or pass it as a prop to a page. [Where a Ticket Goes](#where-a-ticket-goes)
 - **Report row-level outcomes** from inside the work, including failures, skips and a resumable checkpoint. [Reporting From the Work](#reporting-from-the-work)
 - **Retry only what failed** in a new linked run that skips rows which already succeeded. [Cancelling and Retrying](#cancelling-and-retrying)
-- **Show progress** in Vue, or in the console from 0.9, from one status format. [Showing Progress](#showing-progress)
+- **Show progress** in Vue or in the console, from one status format. [Showing Progress](#showing-progress)
 - **Keep it private and tidy:** policy-checked reads, references instead of content, and runs that expire. [Authorization](#authorization), [Retention](#retention)
 
 ## Contents
@@ -257,7 +257,7 @@ $ticket = Docket::run('report.build', fn (Run $run) => $builder->build($run));
 $ticket = Docket::job(new ImportRows($upload))->about($upload)->dispatch();
 ```
 
-**Console commands.** Wrap a command's `handle()` in `Docket::run()`, with an optional progress bar (0.9). See [Console](#console).
+**Console commands.** Wrap a command's `handle()` in `Docket::run()`, with an optional progress bar. See [Console](#console).
 
 ```php
 Docket::withProgressBar($this->output)->run('legacy.import', fn (Run $run) => $this->import($run));
@@ -267,9 +267,9 @@ Every run, from any source, can be followed by any of these **watchers**:
 
 | Watcher | How | See |
 | --- | --- | --- |
-| A page | `<DocketProgress>`, `<DocketRunModal>` or `<DocketRunDialog>` in Vue, or `<DocketTree>` from 0.9 | [Showing Progress](#showing-progress) |
+| A page | `<DocketProgress>`, `<DocketRunModal>` or `<DocketRunDialog>` in Vue, or `<DocketTree>` | [Showing Progress](#showing-progress) |
 | An API client or agent | The ticket's JSON, then its `poll` link | [The Status Snapshot](#the-status-snapshot) |
-| A terminal (0.9) | `php artisan docket:watch {token or name}`, which shows the run's children too | [Console](#console), [Watching a Tree](#watching-a-tree) |
+| A terminal | `php artisan docket:watch {token or name}`, which shows the run's children too | [Console](#console), [Watching a Tree](#watching-a-tree) |
 | Your code | `RunDispatched`, `ItemFinished` and `RunFinished` events, or Eloquent queries | [Events](#events), [Reading Runs](#reading-runs) |
 
 ## Nested Runs
@@ -376,7 +376,7 @@ A unit's fingerprint is its `docketKey()` when the job defines one. Otherwise it
  profiles.sync    failed   loop detected: SyncProfiles repeats continuation #2 (same input)
 ```
 
-From 0.9, `docket:watch` and `<DocketTree>` flag the failed branch in red.
+`docket:watch` and `<DocketTree>` flag the failed branch in red.
 
 When identical work really should run again inside the same run, such as a deliberate second pass over the same input, say so: `$run->add($job, allowRepeat: true)` or `Docket::job($job)->allowRepeat()->dispatch()`. Prefer giving the work a distinguishing input, such as a pass number or cursor, so that real loops are still caught. A `retry()` is never a repeat: it is a new top-level run (`retry_of_run_id`) with its own history. Neither is `$this->release()`, which is another attempt of the same job.
 
@@ -411,9 +411,6 @@ $ticket = Docket::run('shards.rebuild', function (Run $run) {
 
 The closure returns at once, and the root stays `running` until all 10 children finish (see [Roll-Up](#roll-up)). The same works from a queued root job.
 
-> [!NOTE]
-> The generic loop below works today. The console view (`docket:watch`) and the Vue view (`<DocketTree>`) arrive in 0.9.
-
 ### A Generic Loop
 
 Every run has the same shape, so one loop reports on any tree with no code per job type:
@@ -434,7 +431,7 @@ foreach ($root->children as $child) {
 
 ### In the Console
 
-From 0.9, `docket:watch` prints the tree live: the root line with its roll-up, then one line per child with its status, progress and latest log entry:
+`docket:watch` prints the tree live: the root line with its roll-up, then one line per child with its status, progress and latest log entry:
 
 ```bash
 php artisan docket:watch shards.rebuild
@@ -458,7 +455,7 @@ It redraws in place every second (`--interval`) until the root finishes, and lea
 
 ### In Vue
 
-From 0.9, `<DocketTree>` shows the root's progress bar with a live list of its children underneath, in both the unstyled and the kit sets:
+`<DocketTree>` shows the root's progress bar with a live list of its children underneath, in both the unstyled and the kit sets:
 
 ```vue
 <!-- resources/js/pages/Shards/Show.vue -->
@@ -513,7 +510,7 @@ $ticket = Docket::run('cache.warm', function (Run $run) {
 $count = $ticket->result(); // what the closure returned
 ```
 
-The name is optional: `Docket::run(fn () => ...)` is named `closure`, like a queued closure. To set options, start from the facade and finish with `run()`. Every option from [Options](#options) applies, plus `withProgressBar()` from 0.9:
+The name is optional: `Docket::run(fn () => ...)` is named `closure`, like a queued closure. To set options, start from the facade and finish with `run()`. Every option from [Options](#options) applies, plus `withProgressBar()`:
 
 ```php
 Docket::about($profile)->by($user)->expiresAt(now()->addYear())->run('profile.update', fn () => $profile->update($attributes));
@@ -1188,9 +1185,6 @@ The server decides everything the widget shows. `GET /docket/runs?name=…` (rou
 Widget props: `filter` (`{ name, subjectType?, subjectId?, limit? }`), `title`, `hideWhenEmpty` (default `true`; otherwise it shows the server's `empty` copy), `linger` (seconds), `mode` (`polling` or `streamed`), `prefix` (when `docket.routes.prefix` isn't `docket`) and `request` (your HTTP client, as for `useDocketRun()`). Pass a `row` slot to replace a row's markup. The default row separates its inline parts with explicit spaces, so they stay apart after your formatter reflows a published copy (0.6.9). To restyle completely, use the headless parts: `useDocketRuns(filter, { mode })` returns `rows` (the server's descriptors, minus rows past their linger), the raw `list`, and `connection` (`streaming`, `polling`, `paused` or `unavailable`); `<DocketRunsList :rows>` renders rows without any transport. The markup is unstyled: style the `data-docket-run` hooks, with `data-state` and `data-tone` on each row. Links that open a new tab (View, and a row's output and help links) end with an up-right arrow, hidden from screen readers and styled through `data-docket-new-tab`, and a visually hidden "(opens in new tab)" (Tailwind's `sr-only`).
 
 ## Console
-
-> [!NOTE]
-> `withProgressBar()` and `docket:watch` arrive in 0.9. Until then, a command can wrap its work in `Docket::run()` without the progress bar.
 
 Wrap a command's work in `Docket::run()`, and add a progress bar with `withProgressBar()`:
 

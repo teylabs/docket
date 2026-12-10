@@ -1,6 +1,6 @@
 # API Reference
 
-> API for Docket. Each entry is tagged with the milestone it belongs to. Every entry tagged 0.1 through 0.8 has shipped (the current release is in the [changelog](../CHANGELOG.md)). An entry tagged **0.9** is planned for 0.9 ([#14](https://github.com/teylabs/docket/issues/14)) and is not in the package yet.
+> API for Docket. Each entry is tagged with the milestone it belongs to. Every entry tagged 0.1 through 0.9 has shipped (the current release is in the [changelog](../CHANGELOG.md)).
 
 Namespace `Tey\Docket` unless noted. **0.x** = the milestone that ships it (see Part 5).
 
@@ -54,7 +54,7 @@ Released in 0.1.0 ([#6](https://github.com/teylabs/docket/issues/6)):
 - [x] `Docket::current()` uses a scoped stack that unwinds in `finally`, with queue exit resets and Octane request, task and tick boundary resets. Synchronous queue work restores its caller's stack.
 - [x] Parent/child persistence and roll-up (#8).
 - [x] Depth and loop protection (#9).
-- [ ] Progress bars (0.9, [#14](https://github.com/teylabs/docket/issues/14)).
+- [x] Progress bars (0.9, [#14](https://github.com/teylabs/docket/issues/14)).
 
 Released in 0.1.0 ([#7](https://github.com/teylabs/docket/issues/7)):
 
@@ -79,7 +79,7 @@ Released in 0.1.0 ([#8](https://github.com/teylabs/docket/issues/8)):
 - [x] `PendingRun::detached()` keeps the child listed but excludes its progress and status from the parent's roll-up. Cancelled children count only in `children.total` and do not make a parent partial.
 - [x] Depth enforcement, linked top-level runs and loop rescue (#9).
 - [x] Children HTTP pages and the default policy (#12).
-- [ ] Tree UI and console watchers (0.9, [#14](https://github.com/teylabs/docket/issues/14)).
+- [x] Tree UI and console watchers (0.9, [#14](https://github.com/teylabs/docket/issues/14)).
 
 Released in 0.1.0 ([#9](https://github.com/teylabs/docket/issues/9)):
 

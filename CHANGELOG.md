@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## [0.9.0] - 2026-12-10
+
+## Watch a run tree from the console or a page
+
+`docket:watch` follows a run and its children in a terminal, `withProgressBar()` draws a progress bar for an inline or sync run in a command, and `<DocketTree>` shows a run's bar with its live children in Vue. The runs list now checks each row in the app's context for that row's run, and an in-memory SQLite test suite needs no Docket setting.
+
+Features affected: console commands that run Docket work, pages that show a run tree, the runs list in a multi-tenant app, and app test suites on SQLite `:memory:`.
 
 ### Added
 
