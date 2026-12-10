@@ -1,12 +1,15 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use Tey\Docket\Events\RunFinished;
 use Tey\Docket\Facades\Docket;
 use Tey\Docket\ItemStatus;
 use Tey\Docket\Run;
@@ -15,6 +18,7 @@ use Tey\Docket\Tests\Fixtures\ReadOnlyRunPolicy;
 use Tey\Docket\Tests\Fixtures\User;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\artisan;
 use function Pest\Laravel\freezeTime;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
@@ -115,6 +119,42 @@ it('runs each request inside the host context, given the run its token names, be
 
     expect($context->seen)->toBe($wrapped ? [$run->id, $run->id, null] : [])->and($context->tenant)->toBeNull();
 })->with(['without the hook' => false, 'with the hook' => true]);
+
+it('fails a stale run when it is read, with no scheduler, and only once', function () {
+    freezeTime();
+    Event::fake([RunFinished::class]);
+    $run = Run::create(['name' => 'stale', 'status' => RunStatus::Running, 'stale_after' => 10, 'initiator_type' => User::class, 'initiator_id' => '1']);
+
+    travel(10)->seconds();
+    expect(getJson('/docket/runs/'.$run->token)->assertOk()->json('status'))->toBe('running')
+        ->and(Docket::find($run->token)?->finished())->toBeFalse();
+
+    travel(3)->seconds();
+    expect(getJson('/docket/runs/'.$run->token)->assertOk()->json('status'))->toBe('failed')
+        ->and(Docket::find($run->token)?->error)->toBe(['code' => 'run.stalled', 'params' => []]);
+    Event::assertDispatchedTimes(RunFinished::class, 1);
+});
+
+it('fails stale runs and lists runs when the app uses immutable dates', function (string $via) {
+    Date::use(CarbonImmutable::class);
+    try {
+        freezeTime();
+        $run = Run::create(['name' => 'stale', 'status' => RunStatus::Queued, 'stale_after' => 600, 'initiator_type' => User::class, 'initiator_id' => '1']);
+        expect($run->refresh()->getAttribute('last_report_at'))->toBeInstanceOf(CarbonImmutable::class);
+        travel(11)->minutes();
+
+        if ($via === 'prune') {
+            artisan('docket:prune --stale')->assertSuccessful();
+        } else {
+            getJson('/docket/runs/'.$run->token)->assertOk();
+        }
+        getJson('/docket/runs?name=stale')->assertOk();
+
+        expect($run->refresh()->error)->toBe(['code' => 'run.stalled', 'params' => []]);
+    } finally {
+        Date::useDefault();
+    }
+})->with(['docket:prune --stale' => 'prune', 'a poll' => 'poll']);
 
 it('honours a replacement policy and rechecks revoked access before throttling', function () {
     Gate::policy(Run::class, ReadOnlyRunPolicy::class);

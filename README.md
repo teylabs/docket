@@ -1378,7 +1378,7 @@ Schedule::command('docket:prune --stale')->everyMinute();
 Schedule::command('docket:prune --expired')->daily();
 ```
 
-`--stale` only fails stale runs; `--expired` only deletes expired finished runs. Frequent stale-run checks let waiting parents finish promptly. Daily expiry cleanup avoids scanning finished runs and invoking file-cleanup listeners every minute. With neither option, or with both, `docket:prune` does both jobs, failing stale runs before deleting expired ones.
+`--stale` only fails stale runs; `--expired` only deletes expired finished runs. Frequent stale-run checks let waiting parents finish promptly. Reading a run also checks it: its poll routes and `Docket::find()` fail a run past its interval, so an app that sleeps between requests and runs `docket:prune` only hourly still answers a dead run as failed when someone looks. A parent waiting on a lost child still needs the scheduled sweep. Daily expiry cleanup avoids scanning finished runs and invoking file-cleanup listeners every minute. With neither option, or with both, `docket:prune` does both jobs, failing stale runs before deleting expired ones.
 
 Docket stores references, never content: ids, paths and codes your app resolves. Deleting the files those references point to is your app's job: listen for `RunExpiring`, which `docket:prune` fires before it deletes a run.
 
