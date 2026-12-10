@@ -12,12 +12,12 @@ use Tey\Docket\Run;
 class Traversal
 {
     /** @return Collection<int, Run> */
-    public function descendants(Run $run): Collection
+    public function descendants(Run $run, ?int $depth = null): Collection
     {
         /** @var Collection<int, Run> $descendants */
         $descendants = collect();
         $parents = [$run->id];
-        $limit = config('docket.max_depth', 10);
+        $limit = $depth ?? config('docket.max_depth', 10);
 
         for ($depth = 0; $parents !== [] && ($limit === null || $depth < $limit); $depth++) {
             $children = Run::query()->whereIn('parent_run_id', $parents)->orderBy('id')->get();

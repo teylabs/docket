@@ -299,7 +299,7 @@ Each has `string $id` (stable, for deduplication) and `Run $run`. Delivery is at
 | `docket:prune` | Delete expired runs (items and logs cascade); fail stale runs as `run.stalled`. | 0.1 |
 | `docket:prune --stale` | Fail stale runs only, without deleting expired runs. | 0.2 |
 | `docket:prune --expired` | Delete expired finished runs only, without failing stale runs. | 0.2 |
-| `docket:watch {run} {--depth=1}` | Follow a run by token, or the newest run with that name, until it finishes. Prints the root's roll-up, then one line per child (to `--depth` levels) with status, progress and latest log entry. | 0.9 |
+| `docket:watch {run} {--depth=1} {--interval=1}` | Follow a run by token, or the newest run with that name, until it finishes, reading every `--interval` seconds. Prints the root's roll-up, then one line per child (to `--depth` levels) with status, progress and latest log code. Shows every child: the console is not policy-checked. Exits `1` when the run failed or was cancelled. | 0.9 |
 
 Implemented for 0.2 (#39):
 
