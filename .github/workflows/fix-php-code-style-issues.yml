@@ -12,6 +12,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Packagist's OR'd Laravel advisory ranges flag every 12.x and 13.x release; see run-tests.yml.
+  COMPOSER_NO_SECURITY_BLOCKING: 1
+
 jobs:
   php-code-styling:
     name: pint
