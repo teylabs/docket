@@ -72,7 +72,9 @@ jobs:
       - name: Install dependencies
         shell: bash
         run: |
-          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" "nesbot/carbon:^3.8.4" "pestphp/pest:^4.0" "pestphp/pest-plugin-laravel:^4.0" --no-interaction --no-update
+          # Pest 5 needs PHP 8.4+ and Laravel 13; the PHP 8.3 and Laravel 12 legs stay on Pest 4.
+          PEST="${{ (matrix.laravel == '13.*' && matrix.php != '8.3') && '^5.0' || '^4.0' }}"
+          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" "nesbot/carbon:^3.8.4" "pestphp/pest:$PEST" "pestphp/pest-plugin-laravel:$PEST" --no-interaction --no-update
           composer update --${{ matrix.stability }} --prefer-dist --no-interaction
 
       - name: List installed dependencies

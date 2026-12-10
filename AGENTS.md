@@ -1,6 +1,6 @@
 # Working on Docket
 
-Docket (`tey/docket`) is a Laravel package in early development. It has a service provider and empty config, with no usable features or release yet. Read `README.md` and the issue before changing code.
+Docket (`tey/docket`) is a released Laravel package (0.x) that wraps work in durable runs with tickets, progress and published Vue components. Read `README.md` and the issue before changing code.
 
 ## Setup and Gates
 
@@ -16,7 +16,7 @@ Run every gate before opening or updating a pull request:
 
 `composer test-coverage` is optional and needs a coverage driver.
 
-CI runs these gates on pull requests and pushes to `main`. The test matrix mirrors Mod: Ubuntu and Windows, PHP 8.3 and 8.4, Laravel 12 and 13, lowest and stable dependencies; PHP 8.5 runs both Laravel versions with stable dependencies only. All 20 matrix legs and every other check must be green on the PR's final commit, including Windows.
+CI runs these gates on pull requests and pushes to `main`. The test matrix mirrors Mod: Ubuntu and Windows, PHP 8.3 and 8.4, Laravel 12 and 13, lowest and stable dependencies; PHP 8.5 runs both Laravel versions with stable dependencies only. Legs on PHP 8.4+ with Laravel 13 run Pest 5; PHP 8.3 and Laravel 12 legs run Pest 4, which Pest 5 can't install on. All 20 matrix legs and every other check must be green on the PR's final commit, including Windows.
 
 ## Conventions
 
