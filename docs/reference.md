@@ -115,6 +115,10 @@ A test suite on SQLite `:memory:` (`DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:
 
 Sharing a connection also shares transactions, so in those tests Docket records do not survive an application rollback. Test rollback durability against file-backed SQLite or another database. Before 0.9, set `'connection' => env('DOCKET_DB_CONNECTION')` in `config/docket.php` and `<env name="DOCKET_DB_CONNECTION" value="sqlite"/>` in `phpunit.xml` to get the same result.
 
+### Testing on PostgreSQL or MySQL
+
+On any other test database, Docket writes through its own separate connection, so its runs commit outside `RefreshDatabase`'s transaction and stay behind after each test, while the subjects they point to roll back. A later test that reads an unfiltered runs list (`GET /docket/runs`) then also scans those leftover runs, and a subject-scoped policy or a `contextUsing()` hook can fail on them. To keep each test's runs inside its own transaction, share the default connection in tests: set `'connection' => env('DOCKET_DB_CONNECTION')` in `config/docket.php`, and put `<env name="DOCKET_DB_CONNECTION" value="pgsql"/>` (your default connection's name) in `phpunit.xml`. Otherwise, filter the list by `subject_type` and `subject_id` in those tests.
+
 ### Transaction-Coupled Database Queues
 
 Commit application writes before dispatching when the database queue shares the application's database. For example, in a controller after validating and storing an upload:
