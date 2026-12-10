@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## [0.8.0] - 2026-12-10
+
+Features affected: the published Vue components, run polling and streaming, stale runs, and apps on immutable dates.
+
+Upgrading: no migration is needed. `--tag=docket-vue` still publishes the unstyled components, now without the package's test files. An app on tey/kit should publish `--tag=docket-kit` and import from `resources/js/docket/kit` instead of styling the `data-docket-*` hooks.
+
 ### Added
 
 - A tey/kit-drawn set of the Vue components, published with `--tag=docket-kit` into `resources/js/docket/kit`: `DocketProgress`, `DocketRunDialog`, `DocketRunModal`, `DocketRunsList` and `DocketRunsWidget`, with the same props, events and slots as the unstyled set. Steps draw as the kit `Checklist`, a known total as `Meter`, counts as `Badge`s, a failure as an `Alert` with Retry, Download as the one primary `Button`, the modal as the kit `Modal`, and the runs list as a kit `List` with tone badges, in light and dark. Apps on the kit should use it instead of styling the `data-docket-*` hooks. (#81)
