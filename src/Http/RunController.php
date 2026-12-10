@@ -54,7 +54,7 @@ class RunController
                     $allowed = $fresh !== null && ! $fresh->expires_at?->lessThanOrEqualTo(now()) && Gate::allows('view', $fresh);
 
                     return [$fresh, $allowed, $allowed ? $fresh->toJson() : null];
-                });
+                }, $run);
                 if ($fresh === null || ! $allowed) {
                     $this->send("event: end\ndata: {\"reason\":\"unavailable\"}\n\n");
 

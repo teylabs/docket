@@ -1183,7 +1183,7 @@ The server decides everything the widget shows. `GET /docket/runs?name=…` (rou
   Docket::runs()->describeUsing(fn (array $row, $run) => [...$row, 'label' => __('runs.'.$run->name)]);
   ```
 
-  Scopes and custom `view` policies also run inside the event streams, after the request's middleware has finished: use the `$viewer` and filter they are given, never ambient state (a current tenant, the session). If you can't, re-enter that state for each tick with `Docket::runs()->streamContextUsing(fn (Closure $next, Request $request) => Tenant::forRequest($request)->execute($next))`; it wraps the runs-list stream and every run stream.
+  Scopes and custom `view` policies also run inside the event streams, after the request's middleware has finished: use the `$viewer` and filter they are given, never ambient state (a current tenant, the session). If you can't, re-enter that state with `Docket::contextUsing()` (see [Tenant-Scoped Access](#tenant-scoped-access)); it wraps every request and each tick of the runs-list stream and every run stream.
 
   `describeUsing()` adjusts a row (its label, reason or links) after Docket builds it. Labels can also come from `docket.runs.labels` (run name to label) and failure reasons from `docket.runs.reasons` (error code to text); every other piece of copy is in `docket.runs.copy`.
 - **Results and reasons:** a done row's `links.output` is the link the work recorded with `$run->outputLink('/records/42', 'Open the record')` (an absolute http(s) URL, or a path on this host; `//host` and `/\host` are refused), else the run's file. A row whose run failed or finished partial because a child failed shows the failing child's reason (followed down the tree), so the root says why the work stopped.
@@ -1289,6 +1289,26 @@ Gate::policy(Run::class, SubjectRunPolicy::class);
 For runs about a workspace, use `->about($workspace)`. Its Laravel policy decides membership: Docket delegates `view` to `view` on the workspace, and `cancel` and `retry` to `update`. Members who may only view it can follow progress but cannot cancel or retry. Package control routes require `view` as well.
 
 If the subject belongs to a tenant instead of being the tenant itself, register a [subject resolver](docs/reference.md#authorization) to return that tenant. This replaces an application-side `Run` policy without adding a tenant column to runs.
+
+#### Entering the run's tenant
+
+Docket's routes carry no tenant, so an app whose models are tenant-scoped (a global scope, row-level security) can't read a run's subject during a poll. Register a context hook: Docket finds the run by its token first, without your tenant, then runs the rest of the request (the policy checks, the response, and each tick of an event stream) inside your closure.
+
+```php
+// app/Providers/AppServiceProvider.php, boot()
+use Closure;
+use Illuminate\Http\Request;
+use Tey\Docket\Facades\Docket;
+use Tey\Docket\Run;
+
+Docket::contextUsing(function (Closure $next, Request $request, ?Run $run) {
+    $workspace = $run ? Workspace::forRun($run) : null; // your lookup, e.g. from $run->subject_type and subject_id
+
+    return $workspace ? $workspace->execute($next) : $next();
+});
+```
+
+`$run` is null on the runs list (`GET /docket/runs`), which you scope with `scopeUsing()`. Always return `$next()`'s value. With the hook in place, `SubjectRunPolicy` and your own policies load the subject as usual.
 
 This policy replaces the initiator rule; it does not add to it. Guests, missing or deleted subjects, and subjects without an allowing policy are denied. A resolver returning `null` also denies access. Each check reads the stored subject again and evaluates the requested viewer's permissions, so membership revocation takes effect on the next poll. Children are checked independently, not granted access through their parent. No tenant attributes are added to tickets or snapshots.
 

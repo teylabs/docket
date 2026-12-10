@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Tey\Docket\DocketServiceProvider;
 use Tey\Docket\Http\OutputSignature;
+use Tey\Docket\Http\RunContext;
 use Tey\Docket\Http\RunRequest;
 use Tey\Docket\Run;
 use Tey\Docket\Tests\Fixtures\ReadOnlyRunPolicy;
@@ -57,7 +58,7 @@ it('preserves unspecified route defaults and replaces middleware lists', functio
     if ($expected['enabled']) {
         expect($route)->not->toBeNull()
             ->and($route->uri())->toBe(trim($expected['prefix'].'/runs/{token}', '/'))
-            ->and($route->gatherMiddleware())->toBe([RunRequest::class, ...$expected['middleware']]);
+            ->and($route->gatherMiddleware())->toBe([RunRequest::class, ...$expected['middleware'], RunContext::class]);
     } else {
         expect($route)->toBeNull();
     }
