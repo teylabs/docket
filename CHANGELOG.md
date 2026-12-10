@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- A `request` option on `useDocketRun()` and `useDocketRuns()`, and a `request` prop on `<DocketRunDialog>`, `<DocketRunModal>` and `<DocketRunsWidget>` in both sets, route Docket's poll, retry and list calls (and the fresh-link read before a download) through the app's own HTTP client. It takes `(method, url)` and resolves to `{ ok, status, headers.get(), json() }`, which a `fetch` `Response` already is. Unset, it is `fetchRequest`: `fetch` with the session cookie and the XSRF header, as before. The `DocketRequest` and `DocketResponse` types and `fetchRequest` are exported from `@/docket`. (#50)
+
+### Fixed
+
+- The published composables pass tey/standards' `inertia.pure` check in an app: Docket's one `fetch`, now in `fetchRequest`, carries an `// inertia.pure: package` marker, so a copy published with `--tag=docket-vue` or used by the kit set no longer needs allowlisting. Before, `useDocketRun.ts`, `useDocketRuns.ts` and `run.ts` reported five hits. (#94)
+
 ## [0.8.1] - 2026-12-10
 
 Features affected: the kit-drawn components (`--tag=docket-kit`) in an app that runs tey/standards.

@@ -2,7 +2,7 @@
 import { onMounted, ref, watch, type MaybeRefOrGetter } from 'vue';
 import DocketProgress from './DocketProgress.vue';
 import ExternalLinkIcon from './ExternalLinkIcon.vue';
-import { claimAutoDownload, freshDownloadLink, submitDownload, succeeded, type DocketMode, type DocketRun, type DocketVariant } from './run';
+import { claimAutoDownload, freshDownloadLink, submitDownload, succeeded, type DocketMode, type DocketRequest, type DocketRun, type DocketVariant } from './run';
 import { useDocketRun } from './useDocketRun';
 
 /**
@@ -21,19 +21,21 @@ const props = withDefaults(defineProps<{
     mode?: DocketMode;
     /** `bar` (the default), `stepper` (every step, with Download and View as the last step) or `minimal`. */
     variant?: DocketVariant;
-}>(), { steps: () => ({}), autoDownload: true, download: undefined, labels: () => ({}), mode: 'polling', variant: 'bar' });
+    /** Makes the component's HTTP calls through the app's own client; `fetch` when unset. */
+    request?: DocketRequest;
+}>(), { request: undefined, steps: () => ({}), autoDownload: true, download: undefined, labels: () => ({}), mode: 'polling', variant: 'bar' });
 const open = defineModel<boolean>('open', { default: true });
 const emit = defineEmits<{ finished: [run: DocketRun] }>();
 
 const dialog = ref<HTMLDialogElement | null>(null);
-const { run, unavailable, retry } = useDocketRun(() => props.run as DocketRun | null | undefined, { mode: props.mode });
+const { run, unavailable, retry } = useDocketRun(() => props.run as DocketRun | null | undefined, { mode: props.mode, request: props.request });
 const expired = ref(false);
 const text = { download: 'Download', view: 'View', close: 'Close', expired: 'This file is no longer available.', ...props.labels };
 
 /** Downloads with a freshly signed link, so a click long after the run finished still works. */
 async function startDownload() {
     if (!run.value) return;
-    const link = await freshDownloadLink(run.value);
+    const link = await freshDownloadLink(run.value, props.request && (url => props.request!('GET', url)));
     expired.value = link === null;
     if (link) (props.download ?? submitDownload)(link);
 }

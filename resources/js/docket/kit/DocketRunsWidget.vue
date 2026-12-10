@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import DocketRunsList from './DocketRunsList.vue';
-import type { DocketMode } from '../run';
+import type { DocketMode, DocketRequest } from '../run';
 import type { DocketRunFilter } from '../runs';
 import { useDocketRuns } from '../useDocketRuns';
 
@@ -21,9 +21,11 @@ const props = withDefaults(defineProps<{
     mode?: DocketMode;
     /** The package's route prefix, when `docket.routes.prefix` is not `docket`. */
     prefix?: string;
-}>(), { title: null, hideWhenEmpty: true, linger: null, mode: 'polling', prefix: 'docket' });
+    /** Makes the component's HTTP calls through the app's own client; `fetch` when unset. */
+    request?: DocketRequest;
+}>(), { request: undefined, title: null, hideWhenEmpty: true, linger: null, mode: 'polling', prefix: 'docket' });
 
-const { rows, list } = useDocketRuns(computed(() => ({ ...props.filter, linger: props.linger ?? props.filter.linger })), { mode: props.mode, prefix: props.prefix });
+const { rows, list } = useDocketRuns(computed(() => ({ ...props.filter, linger: props.linger ?? props.filter.linger })), { mode: props.mode, prefix: props.prefix, request: props.request });
 </script>
 
 <template>
