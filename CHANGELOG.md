@@ -2,9 +2,14 @@
 
 ## Unreleased
 
+## [0.8.1] - 2026-12-10
+
+Features affected: the kit-drawn components (`--tag=docket-kit`) in an app that runs tey/standards.
+
 ### Fixed
 
 - The kit-drawn set (`--tag=docket-kit`) passes tey/standards' `ui.action-group` check in a kit app: `DocketRunDialog`'s Download and View, `DocketRunModal`'s footer actions and a `DocketRunsList` row's output and help links now sit in the kit's `ActionGroup` instead of a plain `div`, `span` or slot, so the gap between the dialog's and the modal's buttons is the kit's 12px. Re-publish with `php artisan vendor:publish --tag=docket-kit --force`; it needs tey/kit 0.21 or later, which has `ActionGroup`. (#90)
+- `DocketRunsList` in the kit-drawn set had no space between its `SectionHeader`'s `:count` and `:level` attributes, a template parse error that Vue tolerates but Prettier and ESLint flag. (#91)
 
 ## [0.8.0] - 2026-12-10
 
