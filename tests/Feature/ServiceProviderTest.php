@@ -20,6 +20,7 @@ it('boots the provider and merges the schema and snapshot config', function () {
             'ttl' => 86400,
             'stale_after' => 3600,
             'poll_after_ms' => 2000,
+            'limiter_store' => null,
             'output_link_ttl' => 600,
             'settle_seconds' => 30,
             'stream' => ['seconds' => 60, 'heartbeat_seconds' => 15, 'check_ms' => 1000],
