@@ -308,3 +308,75 @@ test('useDocketRuns reads the list through the request option', async () => {
     assert.deepEqual(calls, [['GET', '/ops/docket/runs?name=import&limit=5']]);
     assert.equal(state.list.value.empty, 'Nothing running');
 });
+
+const { useDocketChildren, childState } = await import('./useDocketChildren.ts');
+const { default: DocketTree } = await import('./DocketTree.vue');
+const { ref, nextTick } = await import('vue');
+
+const child = (overrides = {}) => ({
+    schema_version: 1, id: 'c1', token: 'ct', name: 'shard.1', status: 'running', revision: 2, step: null, poll_after_ms: 2000,
+    progress: { done: 41, total: 100, percent: 41 }, counts: { processed: 0, succeeded: 0, failed: 0, skipped: 0 },
+    children: { total: 0, running: 0, succeeded: 0, partial: 0, failed: 0 }, latest_log: null, links: {}, ...overrides,
+});
+const page = (data, next = null) => ({ data, links: { next, prev: null } });
+
+test('useDocketChildren reads the children page once per root revision, and again when the revision moves', async () => {
+    const root = ref(run({ links: { poll: '/docket/runs/t', children: '/docket/runs/t/children' } }));
+    const { calls, request } = recording([page([child()]), page([child({ status: 'succeeded', progress: { done: 100, total: 100, percent: 100 } })])]);
+    const { children, more } = useDocketChildren(root, { request });
+    await settle();
+    assert.deepEqual(children.value.map(c => c.status), ['running']);
+    root.value = { ...root.value };
+    await nextTick(); await settle();
+    assert.equal(calls.length, 1, 'the same revision does not read again');
+    root.value = { ...root.value, revision: 4 };
+    await nextTick(); await settle();
+    assert.deepEqual(calls, [['GET', '/docket/runs/t/children'], ['GET', '/docket/runs/t/children']]);
+    assert.deepEqual(children.value.map(c => c.status), ['succeeded']);
+    assert.equal(more.value, false);
+});
+
+test('useDocketChildren keeps the newest page when an older read answers last, and says when more children exist', async () => {
+    const root = ref(run({ links: { children: '/c' } }));
+    let release;
+    const answers = [
+        new Promise(resolve => { release = resolve; }),
+        Promise.resolve(page([child({ id: 'new' })], '/c?cursor=x')),
+    ];
+    const request = async () => { const body = await answers.shift(); return { ok: true, status: 200, headers: { get: () => null }, json: async () => body }; };
+    const { children, more } = useDocketChildren(root, { request });
+    root.value = { ...root.value, revision: 4 };
+    await nextTick(); await settle();
+    release(page([child({ id: 'old' })]));
+    await settle(); await settle();
+    assert.deepEqual(children.value.map(c => c.id), ['new']);
+    assert.equal(more.value, true);
+});
+
+test('useDocketChildren reads nothing for a run without children, and clears the rows when the run changes to one', async () => {
+    const root = ref(run({ links: { children: '/c' } }));
+    const { calls, request } = recording([page([child()])]);
+    const { children } = useDocketChildren(root, { request });
+    await settle();
+    assert.equal(children.value.length, 1);
+    root.value = run({ id: 'r9', links: {} });
+    await nextTick(); await settle();
+    assert.equal(calls.length, 1);
+    assert.deepEqual(children.value, []);
+});
+
+test('childState words a child\'s row from its status and percent', () => {
+    assert.equal(childState(child()), '41%');
+    assert.equal(childState(child({ progress: { done: 3, total: null, percent: null } })), 'working');
+    assert.equal(childState(child({ status: 'failed' })), 'failed at 41%');
+    assert.equal(childState(child({ status: 'failed', progress: { done: 0, total: null, percent: null } })), 'failed');
+    assert.equal(childState(child({ status: 'succeeded' })), 'done');
+    assert.equal(childState(child({ status: 'queued', progress: { done: 0, total: null, percent: null } })), 'queued');
+});
+
+test('the tree draws the root\'s bar and no children list before the children page is read', async () => {
+    const html = await render(DocketTree, { run: run({ progress: { done: 57, total: 100, percent: 57 }, links: {} }) });
+    assert.match(html, /^<div data-docket-tree><div data-docket-progress data-status="running" data-variant="bar">/);
+    assert.match(html, /<progress data-docket-bar max="100" value="57"/);
+    assert.doesNotMatch(html, /data-docket-tree-children/);
+});

@@ -490,7 +490,7 @@ shards.rebuild · 5,720 of 10,000 · 1 failed
   ○ shard.10   queued
 ```
 
-It polls the root's `links.poll` and its `links.children` page, which lists each child's status, progress and latest log entry in one request. `<DocketTree>` is its own component rather than a `children` option on `<DocketProgress>`: `<DocketProgress>` stays one bar and one request that is safe on any page, while the tree makes the extra children request only where you place it, and its row list is a separate file you can restyle or delete.
+It reads the root's `links.children` page, which lists each child's status, progress and latest log entry in one request, and reads it again whenever the root's revision changes. A child's status or progress bumps its parent's revision, so following the root with `useDocketRun` keeps the rows live with no timer of their own. A detached child's progress doesn't roll up, so its row moves only when its status changes. The tree shows the first 100 children the viewer may view, then "First 100 of N". Pass `names` and `logs` to word child names and log codes, or replace each row through the `child` slot. `useDocketChildren` and `childState` are exported for your own layout. `<DocketTree>` is its own component rather than a `children` option on `<DocketProgress>`: `<DocketProgress>` stays one bar and one request that is safe on any page, while the tree makes the extra children request only where you place it, and its row list is a separate file you can restyle or delete.
 
 ### What Watchers Can See
 

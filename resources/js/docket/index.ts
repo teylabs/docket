@@ -3,6 +3,8 @@ export { default as DocketRunDialog } from './DocketRunDialog.vue';
 export { default as DocketRunModal } from './DocketRunModal.vue';
 export { default as DocketRunsList } from './DocketRunsList.vue';
 export { default as DocketRunsWidget } from './DocketRunsWidget.vue';
+export { default as DocketTree } from './DocketTree.vue';
+export { childState, useDocketChildren, type DocketChild, type DocketChildrenState } from './useDocketChildren';
 export { useDocketRun, type DocketRunOptions, type DocketRunState } from './useDocketRun';
 export { useDocketRuns, type DocketRunsOptions, type DocketRunsState } from './useDocketRuns';
 export { checklistItems, fetchRequest, type DocketChecklistItem, type DocketRequest, type DocketResponse } from './run';
