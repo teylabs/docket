@@ -90,6 +90,32 @@ it('throttles the run and the runs list on docket.limiter_store, leaving the def
     expect($stores)->not->toBeEmpty()->and(array_unique($stores))->toBe(['limiter']);
 });
 
+it('runs each request inside the host context, given the run its token names, before the policy check', function (bool $wrapped) {
+    $context = new stdClass;
+    $context->tenant = null;
+    $context->seen = [];
+    // A policy that, like one under row-level security, can only see the run's tenant while it is current.
+    Gate::before(fn ($user, string $ability, array $arguments) => ($arguments[0] ?? null) instanceof Run ? $context->tenant === $arguments[0]->name : null);
+    $run = Run::create(['name' => 'tenant-7', 'initiator_type' => User::class, 'initiator_id' => '1']);
+    if ($wrapped) {
+        Docket::contextUsing(function (Closure $next, $request, ?Run $run) use ($context) {
+            $context->seen[] = $run?->id;
+            $context->tenant = $run?->name;
+            try {
+                return $next();
+            } finally {
+                $context->tenant = null;
+            }
+        });
+    }
+
+    getJson('/docket/runs/'.$run->token)->assertStatus($wrapped ? 200 : 404);
+    getJson('/docket/runs/'.$run->token.'/logs')->assertStatus($wrapped ? 200 : 404);
+    getJson('/docket/runs?name=tenant-7')->assertOk();
+
+    expect($context->seen)->toBe($wrapped ? [$run->id, $run->id, null] : [])->and($context->tenant)->toBeNull();
+})->with(['without the hook' => false, 'with the hook' => true]);
+
 it('honours a replacement policy and rechecks revoked access before throttling', function () {
     Gate::policy(Run::class, ReadOnlyRunPolicy::class);
     $run = Run::create(['name' => 'scheduled']);

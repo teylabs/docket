@@ -6,6 +6,7 @@
 
 - A tey/kit-drawn set of the Vue components, published with `--tag=docket-kit` into `resources/js/docket/kit`: `DocketProgress`, `DocketRunDialog`, `DocketRunModal`, `DocketRunsList` and `DocketRunsWidget`, with the same props, events and slots as the unstyled set. Steps draw as the kit `Checklist`, a known total as `Meter`, counts as `Badge`s, a failure as an `Alert` with Retry, Download as the one primary `Button`, the modal as the kit `Modal`, and the runs list as a kit `List` with tone badges, in light and dark. Apps on the kit should use it instead of styling the `data-docket-*` hooks. (#81)
 - `docket.limiter_store` (`DOCKET_LIMITER_STORE`) names the cache store that throttles polls of a run and of the runs list. Unset, it stays the default store, which on a database cache costs several queries per poll; `redis` moves them off the database, and `array` turns the limit off. (#73)
+- `Docket::contextUsing(fn (Closure $next, Request $request, ?Run $run) => …)` wraps every request to Docket's routes, and each event-stream tick, in the host's context, given the run its token names (null on the runs list). Docket finds the run without that context, so the hook can enter the run's tenant before the policy checks and the response run. Apps with tenant-scoped models no longer need a Run policy that reads around their tenancy. `streamContextUsing()` still works for streams; `contextUsing()` wins when both are set. (#84)
 
 ### Changed
 

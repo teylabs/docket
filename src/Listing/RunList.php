@@ -22,7 +22,7 @@ use Tey\Docket\RunStatus;
  * Bind your own hooks in a service provider: `scopeUsing()` narrows the candidate query (a tenant or owner column), and
  * `describeUsing()` adjusts a row (its label, reason or links). Neither replaces the `view` check. Both run inside event
  * streams too, after the request's middleware has finished: read the `$viewer` and filter they are given, never ambient state,
- * or re-enter that state with `streamContextUsing()`.
+ * or re-enter that state with `contextUsing()`.
  *
  * @api
  *
@@ -45,13 +45,30 @@ class RunList
     /** @var (Closure(array<string, mixed>, Run): array<string, mixed>)|null */
     private ?Closure $describe = null;
 
+    /** @var (Closure(Closure(): mixed, Request, ?Run): mixed)|null */
+    private ?Closure $context = null;
+
     /** @var (Closure(Closure(): mixed, Request): mixed)|null */
     private ?Closure $streamContext = null;
 
     /**
-     * Wraps each tick of an event stream (the runs list's and a run's). A stream's body runs after the middleware has returned
-     * and restored its context, so a tenant or other ambient state set there is gone. Re-enter it here from the request, e.g.
-     * `fn (Closure $next, Request $request) => Tenant::forRequest($request)->execute($next)`, and return `$next()`'s value.
+     * Wraps every request to Docket's routes, and each tick of their event streams, in the host's context: a current tenant,
+     * say. Docket finds the run by its token first, without that context, and passes it (null on the runs list), so the host
+     * can enter the run's tenant, e.g. `fn (Closure $next, Request $request, ?Run $run) => $run ? Workspace::of($run)->execute($next) : $next()`.
+     * Everything after the lookup runs inside it: the policy checks, the response and each stream tick. Return `$next()`'s value.
+     *
+     * @param  Closure(Closure(): mixed, Request, ?Run): mixed  $wrap
+     */
+    public function contextUsing(Closure $wrap): static
+    {
+        $this->context = $wrap;
+
+        return $this;
+    }
+
+    /**
+     * Wraps each tick of an event stream only, with the request alone. Kept for hosts that bound it before `contextUsing()`,
+     * which also covers plain requests, is given the run, and takes precedence over this when both are set.
      *
      * @param  Closure(Closure(): mixed, Request): mixed  $wrap
      */
@@ -63,7 +80,7 @@ class RunList
     }
 
     /**
-     * Runs one stream tick inside the host's stream context, or as is without one.
+     * Runs a request or one stream tick inside the host's context, or as is without one.
      *
      * @template T
      *
@@ -72,10 +89,28 @@ class RunList
      *
      * @internal
      */
-    public function inStreamContext(Request $request, Closure $tick): mixed
+    public function inContext(Request $request, ?Run $run, Closure $tick, bool $stream = false): mixed
     {
+        if ($this->context !== null) {
+            /** @var T */
+            return ($this->context)($tick, $request, $run);
+        }
+
         /** @var T */
-        return $this->streamContext === null ? $tick() : ($this->streamContext)($tick, $request);
+        return $stream && $this->streamContext !== null ? ($this->streamContext)($tick, $request) : $tick();
+    }
+
+    /**
+     * @template T
+     *
+     * @param  Closure(): T  $tick
+     * @return T
+     *
+     * @internal
+     */
+    public function inStreamContext(Request $request, Closure $tick, ?Run $run = null): mixed
+    {
+        return $this->inContext($request, $run, $tick, true);
     }
 
     /**
