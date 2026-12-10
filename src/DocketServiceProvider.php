@@ -76,9 +76,16 @@ class DocketServiceProvider extends ServiceProvider
                 __DIR__.'/../config/docket.php' => config_path('docket.php'),
             ], 'docket-config');
 
+            // The unstyled components and the shared helpers; the kit-drawn set in docket/kit is its own tag.
+            $vue = __DIR__.'/../resources/js/docket';
+            $this->publishes(collect(scandir($vue) ?: [])
+                ->filter(fn (string $file) => (bool) preg_match('/\.(vue|ts)$/', $file))
+                ->mapWithKeys(fn (string $file) => [$vue.'/'.$file => resource_path('js/docket/'.$file)])
+                ->all(), 'docket-vue');
+
             $this->publishes([
-                __DIR__.'/../resources/js/docket' => resource_path('js/docket'),
-            ], 'docket-vue');
+                __DIR__.'/../resources/js/docket/kit' => resource_path('js/docket/kit'),
+            ], 'docket-kit');
 
             $this->publishes([
                 __DIR__.'/../resources/views' => resource_path('views/vendor/docket'),
