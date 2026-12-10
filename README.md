@@ -4,8 +4,8 @@
 [![Code Style](https://img.shields.io/github/actions/workflow/status/teylabs/docket/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/teylabs/docket/actions/workflows/fix-php-code-style-issues.yml)
 
 > [!NOTE]
-> Docket is released as 0.x, so its API can still change between minor versions; [docs/reference.md](docs/reference.md) tags every entry with the version it landed in.
-> Released: runs, items and logs, queued and inline runs, JSON tickets, reporting from the work, run trees, loop protection, cancel and retry, pruning, testing fakes, the package JSON routes with tenant-scoped access, run outputs, a streamed mode over Server-Sent Events, and the Vue components (`useDocketRun`, `<DocketProgress>`, `<DocketRunModal>`, `<DocketRunDialog>`, the runs list). Not implemented yet: the React, Blade and Livewire surfaces, `<DocketTree>`, the watch page and external workers.
+> Docket is released as 0.x, so its API can still change between minor versions; [docs/reference.md](docs/reference.md) tags every entry with its milestone, and marks what is still planned.
+> Released: runs, items and logs, queued and inline runs, JSON tickets, reporting from the work, run trees, loop protection, cancel and retry, pruning, testing fakes, the package JSON routes with tenant-scoped access, run outputs, a streamed mode over Server-Sent Events, and the Vue components (`useDocketRun`, `<DocketProgress>`, `<DocketRunModal>`, `<DocketRunDialog>`, the runs list). Not implemented yet: the React, Blade and Livewire surfaces, `<DocketTree>`, the watch page, the console surfaces (`docket:watch` and `withProgressBar()`), capability mode, and external workers with writer grants. Sections that describe them are the plan, not the current API.
 
 Docket wraps any piece of work in your Laravel app, from one statement to a queued import of a million rows, in a run: a durable record that it happened, with a ticket you can hand to a page, a console or an API client. Code running inside the work, down to a model observer, can report to the run as it goes. Long work usually means a spinner, a status column, a progress table and a polling endpoint written for each feature. With Docket, each one reads the same status, even after a reload, and can retry only the rows that failed.
 
@@ -207,10 +207,11 @@ public function show(Upload $upload)
 
 ```vue
 <!-- resources/js/pages/Uploads/Show.vue -->
-<script setup>
-import { DocketProgress, useDocketPoll } from '@/docket'
+<script setup lang="ts">
+import { DocketProgress, useDocketRun, type DocketRun } from '@/docket'
 
-const run = useDocketPoll('run')
+const props = defineProps<{ run: DocketRun | null }>()
+const { run } = useDocketRun(() => props.run)
 </script>
 
 <template>
@@ -676,7 +677,7 @@ Synchronize your application's failed status in `catch()`, not only in the job's
 
 ### Returning a Ticket
 
-A ticket is a response. Return it from a controller, and a request that asks for JSON gets `202 Accepted` with the ticket's JSON and a `Location` header pointing at the poll link. A browser that doesn't ask for JSON is redirected to the run's watch page:
+A ticket is a response. Return it from a controller, and the request gets `202 Accepted` with the ticket's JSON (`200` once the run has finished) and a `Location` header pointing at the poll link. A form post gets the same JSON for now; redirecting a browser to the run's watch page is planned:
 
 ```php
 // app/Http/Controllers/Api/ImportController.php
@@ -719,8 +720,8 @@ The same ticket renders itself wherever you put it:
 
 | Where you put it | Interface | What you get |
 | --- | --- | --- |
-| Returned from a controller (API, agent or form post) | `Responsable` | `202` with the ticket JSON for requests that ask for JSON. A browser that doesn't is redirected to the run's watch page. |
-| An Inertia prop | `JsonSerializable`, `Arrayable` | Exactly what `useDocketPoll` and `<DocketProgress>` take. |
+| Returned from a controller (API, agent or form post) | `Responsable` | `202` with the ticket JSON (`200` once finished), for a browser too until the planned watch page ships. |
+| An Inertia prop | `JsonSerializable`, `Arrayable` | Exactly what `useDocketRun()` and `<DocketProgress>` take. |
 | Blade: `{{ $ticket }}` | `Htmlable` | A `<x-docket-progress>` for the run. |
 | A Livewire property | `Wireable` | It survives round trips; refresh progress with `wire:poll`. |
 | Arrays, logs, queued jobs and events | `Arrayable` | The ticket fields, with the read token only. |
@@ -1404,7 +1405,7 @@ it('imports an upload', function () {
 });
 ```
 
-In 0.1, tickets always return JSON, including for form posts. Browser redirects arrive with the 0.2 watch page. For SQLite `:memory:` tests, configure a shared connection as shown in [the testing recipe](docs/reference.md#testing-with-sqlite-in-memory).
+Tickets always return JSON, including for form posts. Browser redirects arrive with the planned watch page. For SQLite `:memory:` tests, configure a shared connection as shown in [the testing recipe](docs/reference.md#testing-with-sqlite-in-memory).
 
 ```php
 Docket::assertBatched(fn (PendingRun $run) => $run->name === 'units.build');
