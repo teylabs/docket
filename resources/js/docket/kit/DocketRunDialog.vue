@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Alert, Button, Checklist } from '@kit/ui';
+import { ActionGroup, Alert, Button, Checklist } from '@kit/ui';
 import { computed, ref } from 'vue';
 import ExternalLinkIcon from '../ExternalLinkIcon.vue';
 import { checklistItems, finished, freshDownloadLink, submitDownload, succeeded, type DocketMode, type DocketRun } from '../run';
@@ -46,10 +46,10 @@ async function startDownload(): Promise<void> {
                 {{ reason }}
                 <template v-if="run?.links.retry" #actions><Button type="button" data-docket-retry @click="retry">{{ text.retry }}</Button></template>
             </Alert>
-            <div v-else-if="succeeded(run) && run?.output" class="flex flex-wrap gap-2" data-docket-output>
+            <ActionGroup v-else-if="succeeded(run) && run?.output" data-docket-output>
                 <Button type="button" data-docket-download @click="startDownload">{{ text.download }}</Button>
                 <Button v-if="run.links.view" variant="secondary" :href="run.links.view" target="_blank" external data-docket-view>{{ text.view }}<ExternalLinkIcon /></Button>
-            </div>
+            </ActionGroup>
         </slot>
         <Alert v-if="expired" variant="warning" live="alert" data-docket-expired>{{ text.expired }}</Alert>
     </div>

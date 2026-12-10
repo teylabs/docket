@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge, Button, ColourDot, EmptyState, List, ListRow, SectionHeader, Spinner } from '@kit/ui';
+import { ActionGroup, Badge, Button, ColourDot, EmptyState, List, ListRow, SectionHeader, Spinner } from '@kit/ui';
 import ExternalLinkIcon from '../ExternalLinkIcon.vue';
 import type { DocketRunRow } from '../runs';
 
@@ -38,10 +38,10 @@ const STATE: Record<string, string> = { queued: 'Queued', running: 'Running', sl
                             <span class="text-foreground font-medium">{{ child.label }}</span>: {{ child.reason }}
                         </li>
                     </ul>
-                    <span v-if="row.links.output || row.links.help" class="mt-1 flex flex-wrap gap-x-4">
+                    <ActionGroup v-if="row.links.output || row.links.help" as="span" class="mt-1 gap-x-4">
                         <Button v-if="row.links.output" variant="link" size="sm" :href="row.links.output.url" target="_blank" external class="h-auto px-0" data-docket-run-output>{{ row.links.output.label }}<ExternalLinkIcon /></Button>
                         <Button v-if="row.links.help" variant="link" size="sm" :href="row.links.help.url" target="_blank" external class="h-auto px-0" data-docket-run-help>{{ row.links.help.label }}<ExternalLinkIcon /></Button>
-                    </span>
+                    </ActionGroup>
                 </slot>
                 <template #meta><Badge :tone="row.tone" data-docket-run-state>{{ STATE[row.state] ?? row.status }}</Badge></template>
             </ListRow>

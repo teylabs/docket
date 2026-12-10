@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Alert, Button, Modal } from '@kit/ui';
+import { ActionGroup, Alert, Button, Modal } from '@kit/ui';
 import { ref, watch, type MaybeRefOrGetter } from 'vue';
 import ExternalLinkIcon from '../ExternalLinkIcon.vue';
 import { claimAutoDownload, freshDownloadLink, submitDownload, succeeded, type DocketMode, type DocketRun, type DocketVariant } from '../run';
@@ -53,13 +53,13 @@ watch(run, current => {
             <Alert v-if="expired" variant="warning" live="alert" data-docket-expired>{{ text.expired }}</Alert>
         </div>
         <template #footer>
-            <div class="flex w-full flex-wrap items-center justify-end gap-2" data-docket-modal-actions>
+            <ActionGroup class="w-full justify-end" data-docket-modal-actions>
                 <slot name="complete" :run="run" :download="startDownload" :enabled="succeeded(run)">
                     <Button v-if="succeeded(run) && run?.links.view" variant="secondary" :href="run.links.view" target="_blank" external data-docket-view>{{ text.view }}<ExternalLinkIcon /></Button>
                     <Button v-if="succeeded(run) && run?.output" type="button" data-docket-download @click="startDownload">{{ text.download }}</Button>
                 </slot>
                 <Button :variant="succeeded(run) && run?.output ? 'ghost' : 'secondary'" type="button" data-docket-close @click="open = false">{{ text.close }}</Button>
-            </div>
+            </ActionGroup>
         </template>
     </Modal>
 </template>
