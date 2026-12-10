@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.8.2] - 2026-12-10
+
+Features affected: the Vue composables and components (both sets) in an app with its own HTTP client or that runs tey/standards.
+
 ### Added
 
 - A `request` option on `useDocketRun()` and `useDocketRuns()`, and a `request` prop on `<DocketRunDialog>`, `<DocketRunModal>` and `<DocketRunsWidget>` in both sets, route Docket's poll, retry and list calls (and the fresh-link read before a download) through the app's own HTTP client. It takes `(method, url)` and resolves to `{ ok, status, headers.get(), json() }`, which a `fetch` `Response` already is. Unset, it is `fetchRequest`: `fetch` with the session cookie and the XSRF header, as before. The `DocketRequest` and `DocketResponse` types and `fetchRequest` are exported from `@/docket`. (#50)
