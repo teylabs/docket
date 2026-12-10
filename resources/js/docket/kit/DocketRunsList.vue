@@ -20,7 +20,7 @@ const STATE: Record<string, string> = { queued: 'Queued', running: 'Running', sl
 
 <template>
     <section v-if="rows.length > 0 || !hideWhenEmpty" class="grid gap-3" data-docket-runs :aria-label="title ?? undefined">
-        <SectionHeader v-if="title" :title="title" :count="rows.length || null":level="2" />
+        <SectionHeader v-if="title" :title="title" :count="rows.length || null" :level="2" />
         <List v-if="rows.length > 0" :label="title ?? undefined" role="status" aria-live="polite" data-docket-runs-list>
             <ListRow v-for="row in rows" :key="row.id" data-docket-run :data-state="row.state" :data-tone="row.tone">
                 <template #leading>
