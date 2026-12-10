@@ -169,6 +169,7 @@ When `add()` enqueueing fails, Docket records `run.failed` and stops later deliv
 | `dispatchSync(object $job): Ticket` | Shortcut for `job($job)->dispatchSync()`. | 0.1 |
 | `find(string $token): ?Run` | Find a run by its token. It doesn't check access. | 0.1 |
 | `fake(): DocketFake` | Swap in the fake (see below). | 0.1 |
+| `notifyUsing(Closure(InboxMessage, Run): InboxMessage $describe): void` | Adjust every run's inbox notification before it is sent, such as `->url()` to the subject or `->for()` a tenant. | 0.10 |
 
 ### `PendingRun` (built by the facade or `Run::retry()`)
 
@@ -186,6 +187,7 @@ When `add()` enqueueing fails, Docket records `run.failed` and stops later deliv
 | `catch(Closure $callback): static` | Called with `Run` when the run ends as failed. | 0.1 |
 | `finally(Closure $callback): static` | Called with `Run` on any final status. | 0.1 |
 | `withProgressBar(OutputStyle $output): static` | Draw a progress bar and summary during `run()` or `dispatchSync()`. | 0.9 |
+| `notify(string\|bool $category = true): static` | When the run finishes, send the initiator an inertiaui/notifications inbox row (`RunNotification`): success with Download for an output; failed or partial with the reason and Retry when allowed; nothing when cancelled. Sent once per run. A string is the category; `true` uses `docket.notifications.category`; `false` opts out of `docket.notifications.default`, which applies to top-level runs. A retry keeps the original's choice. Needs the package installed and a `Notifiable` initiator. | 0.10 |
 | `dispatch(): Ticket` | Save the run, queue the work (after commit inside a transaction) and return a ticket. | 0.1 |
 | `dispatchSync(): Ticket` | Run the pending job in this process, including added jobs. The ticket's status is the status when it returns. | 0.1 |
 | `run(string\|Closure $name, ?Closure $callback = null): Ticket` | Run a closure inline with this pending run's options (see the facade's `run()`). A pending run built from `job()`, `batch()` or `chain()` can't `run()`; use `dispatchSync()`. | 0.1 |
@@ -374,7 +376,7 @@ The policy requires an authenticated viewer and uses that viewer, including an e
 
 ### Routes
 
-The table in the README. Package JSON routes: 0.1. The event stream `GET /docket/runs/{token}/stream` (streamed mode): 0.4. The runs list `GET /docket/runs` (`docket.runs`) and its stream `GET /docket/runs/stream` (`docket.runs.stream`): 0.6.
+The table in the README. Package JSON routes: 0.1. The event stream `GET /docket/runs/{token}/stream` (streamed mode): 0.4. The runs list `GET /docket/runs` (`docket.runs`) and its stream `GET /docket/runs/stream` (`docket.runs.stream`): 0.6. `GET /docket/runs/{token}/download` (`docket.download`), a policy-checked redirect to a freshly signed output link: 0.10.
 
 Released in 0.1.0 (#12):
 

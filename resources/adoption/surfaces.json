@@ -158,6 +158,33 @@
       ],
       "docs": "docs/reference.md",
       "status": "stable"
+    },
+    {
+      "id": "jobs.finish-notification",
+      "layer": "backend",
+      "group": "jobs",
+      "label": "Tell the person who started a run that it finished",
+      "feature": "core",
+      "applies": "has-queued-jobs",
+      "uses": {
+        "classes": [
+          "Tey\\Docket\\Notifications\\RunNotification"
+        ]
+      },
+      "handRolled": [
+        {
+          "kind": "php-class",
+          "names": [
+            "*ExportReady",
+            "*ExportFinished",
+            "*ImportFinished",
+            "*ImportCompleted",
+            "*ReportReady"
+          ]
+        }
+      ],
+      "docs": "docs/reference.md",
+      "status": "stable"
     }
   ],
   "nonSurfaces": [

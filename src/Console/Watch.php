@@ -30,7 +30,7 @@ class Watch extends Command
 
     public function handle(): int
     {
-        $argument = $this->argument('run');
+        $argument = $this->input->getArgument('run');
         $argument = is_string($argument) ? $argument : '';
         $run = Run::query()->where('token', $argument)->first()
             ?? Run::query()->where('name', $argument)->orderByDesc('created_at')->orderByDesc('id')->first();

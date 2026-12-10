@@ -5,6 +5,7 @@ namespace Tey\Docket\Dispatch;
 use Illuminate\Support\Facades\Event;
 use Laravel\SerializableClosure\SerializableClosure;
 use Tey\Docket\Events\RunFinished;
+use Tey\Docket\Notifications\Notifier;
 use Tey\Docket\Run;
 use Tey\Docket\RunStatus;
 use Tey\Docket\Trees\RollUp;
@@ -77,6 +78,9 @@ class Lifecycle
         } finally {
             Run::query()->whereKey($run->id)->where('settling', true)->update(['settling' => false, 'revision' => $run->getConnection()->raw('revision + 1')]);
         }
+
+        // After the callbacks, so the notification sees the output they recorded.
+        app(Notifier::class)->finished($run->refresh());
     }
 
     private function callbacks(Run $run): void

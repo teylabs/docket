@@ -7,6 +7,7 @@ use DateTimeInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use InertiaUI\Notifications\InboxMessage;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /** @api */
@@ -36,6 +37,17 @@ class Docket
     public function contextUsing(Closure $wrap): Listing\RunList
     {
         return $this->runs()->contextUsing($wrap);
+    }
+
+    /**
+     * Adjusts the inbox notification a run sends its initiator when it finishes (see `PendingRun::notify()`): return the
+     * message with your changes, such as `->url()` to the run's subject or `->for()` its tenant.
+     *
+     * @param  Closure(InboxMessage, Run): InboxMessage  $describe
+     */
+    public function notifyUsing(Closure $describe): void
+    {
+        app(Notifications\Notifier::class)->describeUsing($describe);
     }
 
     /**

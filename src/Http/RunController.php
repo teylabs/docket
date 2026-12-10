@@ -3,9 +3,11 @@
 namespace Tey\Docket\Http;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Sleep;
 use Illuminate\Validation\Rule;
 use LogicException;
@@ -164,6 +166,15 @@ class RunController
         $response->setStatusCode(202);
 
         return $response;
+    }
+
+    /** A fresh signed output link, for a link that must outlive the signature's lifetime, such as an inbox notification. */
+    public function download(string $token): RedirectResponse
+    {
+        $run = $this->resolve($token);
+        abort_if($run->output === null, 404);
+
+        return redirect(URL::temporarySignedRoute('docket.output', now()->addSeconds(config()->integer('docket.output_link_ttl')), ['token' => $run->token], absolute: false));
     }
 
     public function output(string $token): StreamedResponse

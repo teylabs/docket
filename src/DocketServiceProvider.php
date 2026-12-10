@@ -35,6 +35,7 @@ class DocketServiceProvider extends ServiceProvider
         }
 
         $this->app->singleton(Listing\RunList::class);
+        $this->app->singleton(Notifications\Notifier::class);
         $this->app->scoped(CurrentRun::class);
         $this->app->scoped(Console\ProgressBars::class);
         $this->app->scoped(Tracking::class);

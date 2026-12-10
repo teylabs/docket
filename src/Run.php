@@ -68,6 +68,7 @@ use Tey\Docket\Reporting\ReportsWork;
  * @property array{url: string, label: string}|null $output_link
  * @property bool $settling
  * @property bool $required
+ * @property string|null $notify
  * @property-read Progress $progress
  */
 class Run extends Model

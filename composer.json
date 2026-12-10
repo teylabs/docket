@@ -25,6 +25,7 @@
         "laravel/serializable-closure": "^2.0.4"
     },
     "require-dev": {
+        "inertiaui/notifications": "^1.1",
         "larastan/larastan": "^3.0",
         "laravel/pint": "^1.21",
         "nunomaduro/collision": "^8.0",
@@ -37,7 +38,8 @@
         "spatie/laravel-multitenancy": "^4.0"
     },
     "suggest": {
-        "spatie/laravel-multitenancy": "Carries the current tenant through work dispatched inside a transaction (^4.0)."
+        "spatie/laravel-multitenancy": "Carries the current tenant through work dispatched inside a transaction (^4.0).",
+        "inertiaui/notifications": "Notifies a run's initiator in the inbox when the run finishes, with notify() (^1.1)."
     },
     "autoload": {
         "psr-4": {

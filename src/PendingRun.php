@@ -45,6 +45,8 @@ class PendingRun
 
     private bool $isRequired = false;
 
+    private string|bool|null $notifyAs = null;
+
     private ?string $linkedFrom = null;
 
     private bool $repeatsAllowed = false;
@@ -275,6 +277,18 @@ class PendingRun
         return $this->start(false);
     }
 
+    /** The inbox category to notify under, or null for none; the config default applies to top-level runs only. */
+    private function notifyCategory(bool $topLevel): ?string
+    {
+        $as = $this->notifyAs ?? ($topLevel && config()->boolean('docket.notifications.default', false));
+
+        return match (true) {
+            is_string($as) => $as,
+            $as === true => config()->string('docket.notifications.category', 'runs'),
+            default => null,
+        };
+    }
+
     /** @internal */
     public function retrying(Run $run): static
     {
@@ -284,6 +298,7 @@ class PendingRun
         $this->initiator = $run->initiator instanceof Authenticatable ? $run->initiator : null;
         $this->units = $run->total;
         $this->staleSeconds = $run->stale_after;
+        $this->notifyAs = $run->notify ?? false;
         $serialized = $run->getAttribute('callbacks');
         if (is_string($serialized)) {
             /** @var array<string, list<SerializableClosure>> $callbacks */
@@ -311,6 +326,21 @@ class PendingRun
     public function required(bool $required = true): static
     {
         $this->isRequired = $required;
+
+        return $this;
+    }
+
+    /**
+     * Notifies the initiator in inertiaui/notifications' inbox when the run finishes: a success row (with Download when the
+     * run has an output), or an error row with the reason and Retry. A cancelled run sends nothing. Pass a category to file
+     * it under, `true` for the configured one, or `false` to opt out of `docket.notifications.default`. Without
+     * inertiaui/notifications installed, it does nothing.
+     *
+     * @api
+     */
+    public function notify(string|bool $category = true): static
+    {
+        $this->notifyAs = $category;
 
         return $this;
     }
@@ -445,6 +475,10 @@ class PendingRun
                 $run->parent_run_id = $parent?->id;
                 $run->root_run_id = $parent === null ? null : ($parent->root_run_id ?? $parent->id);
                 $run->linked_from_run_id = $this->linkedFrom;
+                // Only an opted-in run writes the column, so an app that hasn't run its migration keeps working until it uses notify().
+                if (($category = $this->notifyCategory($parent === null)) !== null) {
+                    $run->notify = $category;
+                }
                 $run->save();
                 if ($this->retryOf !== null) {
                     foreach ($this->retryOf->items()->succeeded()->lazyById() as $item) {

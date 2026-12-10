@@ -36,6 +36,7 @@ it('boots the provider and merges the schema and snapshot config', function () {
                     'output' => 'Open', 'help' => 'Get help',
                 ],
             ],
+            'notifications' => ['default' => false, 'category' => 'runs'],
             'max_depth' => 10,
             'expired_link' => ['url' => null, 'label' => 'Back'],
             'routes' => ['enabled' => true, 'prefix' => 'docket', 'middleware' => ['web']],
@@ -100,9 +101,9 @@ it('publishes the migration and configuration under their documented tags', func
         ->and(array_values($configuration))->toBe([config_path('docket.php')]);
 });
 
-it('registers only the six JSON routes, the event stream, the runs list and its stream, and the two signed output routes with web middleware and cacheable controller actions', function () {
+it('registers only the six JSON routes, the event stream, the runs list and its stream, the download redirect and the two signed output routes with web middleware and cacheable controller actions', function () {
     $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => str_starts_with($route->getName() ?? '', 'docket.'));
-    expect($routes)->toHaveCount(11);
+    expect($routes)->toHaveCount(12);
     $cacheable = new RouteCollection;
     foreach ($routes as $route) {
         expect($route->gatherMiddleware())->toContain('web');
