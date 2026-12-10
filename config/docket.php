@@ -5,6 +5,9 @@ return [
     'ttl' => 86400,
     'stale_after' => 3600,
     'poll_after_ms' => 2000,
+    // The cache store that throttles polls (the run and the runs list). Null uses the app's default store; on a database
+    // cache that is several queries per poll, so point it at redis; array turns throttling off (it lasts one request).
+    'limiter_store' => env('DOCKET_LIMITER_STORE'),
     'output_link_ttl' => 600,
     'settle_seconds' => 30,
     'stream' => [
