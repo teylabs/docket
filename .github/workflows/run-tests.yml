@@ -8,12 +8,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # The matrix installs the oldest supported Laravel on purpose (prefer-lowest), and Packagist's Laravel advisories use OR'd
-  # ranges (such as `<12.76.0|<13.46.0`) that flag every 12.x and even current 13.x releases, so Composer 2.11's blocking of
-  # advisory-flagged versions would refuse every install. Advisories are still reported; applications are unaffected.
-  COMPOSER_NO_SECURITY_BLOCKING: 1
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
