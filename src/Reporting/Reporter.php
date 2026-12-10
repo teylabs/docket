@@ -4,6 +4,7 @@ namespace Tey\Docket\Reporting;
 
 use Closure;
 use Illuminate\Support\Facades\Event;
+use Tey\Docket\Console\ProgressBars;
 use Tey\Docket\Events\ItemFinished;
 use Tey\Docket\ItemStatus;
 use Tey\Docket\Run;
@@ -30,6 +31,7 @@ class Reporter
         }, 5);
 
         $run->refresh();
+        app(ProgressBars::class)->changed($run);
     }
 
     /** @param list<string> $keys */

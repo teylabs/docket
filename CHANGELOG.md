@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `Docket::withProgressBar($this->output)` and `PendingRun::withProgressBar()` draw a progress bar in a console command during `run()` or `dispatchSync()`: the run's name and step, done of total, and then the succeeded, failed (by code) and skipped counts. It redraws from the stored run whenever the run or a child reports, so it shows what a page would. A failed run's bar stops where the work stopped. `dispatch()` with a progress bar throws, because the work would run in another process. (#14)
+
 ### Changed
 
 - The docs now describe only what Docket ships plus the 0.9 console and tree surfaces. The React, Blade and Livewire surfaces, the watch page, capability mode and external workers are no longer planned (#16 closed); loop warnings moved to the backlog (#15).

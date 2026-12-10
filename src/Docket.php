@@ -7,6 +7,7 @@ use DateTimeInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Symfony\Component\Console\Output\OutputInterface;
 
 /** @api */
 class Docket
@@ -140,6 +141,11 @@ class Docket
     public function expiresAt(DateTimeInterface $time): PendingRun
     {
         return $this->pending()->expiresAt($time);
+    }
+
+    public function withProgressBar(OutputInterface $output): PendingRun
+    {
+        return $this->pending()->withProgressBar($output);
     }
 
     public function then(Closure $callback): PendingRun
