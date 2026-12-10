@@ -988,6 +988,24 @@ Tickets and snapshots link to routes that Docket registers. Each route runs your
 
 Each event has a stable `$event->id`, and delivery is at least once. Deduplicate on that id in anything that charges or counts.
 
+### Notifying the Initiator
+
+With [inertiaui/notifications](https://github.com/inertiaui/notifications) installed, a run can tell the person who started it that it finished, in their inbox and as a toast:
+
+```php
+Docket::job(new BuildReport($report))->about($report)->notify()->dispatch();
+```
+
+A succeeded run sends a success row with a Download action when it has an output. A failed or partial run sends an error row with the failure reason and, when the initiator may retry it, a Retry action. A cancelled run sends nothing. The row is sent once per run, even when a worker handles the finish twice, and only after the completion callbacks and `RunFinished` listeners, so an output they record is included.
+
+Pass a category, `notify('reports')`, to file it somewhere other than `docket.notifications.category` (default `runs`). Set `docket.notifications.default` to `true` to notify for every top-level run; a run opts out with `notify(false)`. Children never notify under the default. The initiator needs Laravel's `Notifiable` trait. To link the row to the run's subject, or file it under a tenant, adjust the message:
+
+```php
+Docket::notifyUsing(fn (InboxMessage $message, Run $run) => $message->url(route('reports.show', $run->subject_id)));
+```
+
+Without inertiaui/notifications, `notify()` does nothing. In tests, `Notification::fake()` and `assertSentTo($user, Tey\Docket\Notifications\RunNotification::class)` work as usual.
+
 ## Cancelling and Retrying
 
 ```php
@@ -1121,7 +1139,7 @@ $run->output($path, disk: 'local', name: 'Report.pdf', mime: 'application/pdf');
 <DocketRunModal v-model:open="building" :run="ticket" title="Building the report" :steps="{ render: 'Rendering' }" />
 ```
 
-Docket keeps a reference to the file, never a copy; your application owns its lifetime. The snapshot shows the output's name, type and size, and `links.download` and `links.view` are signed for `docket.output_link_ttl` seconds and also checked by the run's `view` policy. Download is always an attachment; View opens inline only for PDFs, images and plain text, and downloads anything else. An inline image or text file is also served with `Content-Security-Policy: sandbox` (browsers refuse to show a sandboxed PDF, so PDFs go without it). The links are signed as relative paths, so a proxy or a second host name doesn't invalidate them. A browser that opens an expired or invalid link gets a plain "This link has expired" page (403) with a link back to `docket.expired_link.url` (default `/`, label `docket.expired_link.label`); publish `--tag=docket-views` to restyle it. JSON requests keep the JSON error.
+Docket keeps a reference to the file, never a copy; your application owns its lifetime. The snapshot shows the output's name, type and size, and `links.download` and `links.view` are signed for `docket.output_link_ttl` seconds and also checked by the run's `view` policy. Download is always an attachment; View opens inline only for PDFs, images and plain text, and downloads anything else. An inline image or text file is also served with `Content-Security-Policy: sandbox` (browsers refuse to show a sandboxed PDF, so PDFs go without it). The links are signed as relative paths, so a proxy or a second host name doesn't invalidate them. A browser that opens an expired or invalid link gets a plain "This link has expired" page (403) with a link back to `docket.expired_link.url` (default `/`, label `docket.expired_link.label`); publish `--tag=docket-views` to restyle it. JSON requests keep the JSON error. `GET /docket/runs/{token}/download` redirects a viewer to a freshly signed download link, for a link that must outlive the signature, such as a notification.
 
 When the run succeeds, `<DocketRunModal>` shows Download and View and starts the download at once (once per run on the page, even if the dialog opens again) by submitting a hidden GET form to `links.download`, aimed at a hidden frame. The browser saves the file while the page and dialog stay put, no popup blocker is involved, and an error answer lands in the frame instead of over the page. A later click on Download reads the run again first, so the link is freshly signed; if the file is gone, the dialog says so. Pass `:auto-download="false"` to wait for a click, `:download="url => yourForm.submit(url, { target: ensureDownloadFrame() })"` to reuse your own form component (always aim it at `ensureDownloadFrame()`: a form aimed at a missing frame opens a window, which the popup blocker stops), or the `complete` slot to replace the buttons.
 

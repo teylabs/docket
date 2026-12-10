@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `PendingRun::notify()` tells a run's initiator in inertiaui/notifications' inbox that the run finished: a success row with Download for an output, or an error row with the reason and Retry when they may retry. A cancelled run sends nothing, and each run sends once. `docket.notifications.default` turns it on for every top-level run, and `Docket::notifyUsing()` adjusts the message. It does nothing without inertiaui/notifications. (#99)
+- `GET /docket/runs/{token}/download` redirects a viewer to a freshly signed download link, so a link in a notification works after the signature's lifetime.
+
+### Upgrading
+
+`notify()` stores its choice in a new `notify` column. Before a run uses it, publish and run the new migration: `php artisan vendor:publish --tag=docket-migrations` then `php artisan migrate`. Runs that don't notify work without it.
+
 ## [0.9.0] - 2026-12-10
 
 ## Watch a run tree from the console or a page

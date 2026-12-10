@@ -47,6 +47,12 @@ return [
             'help' => 'Get help',
         ],
     ],
+    // Notify a run's initiator in inertiaui/notifications' inbox when the run finishes (when that package is installed).
+    // `default` turns it on for every top-level run; a run opts in or out with notify(). `category` is the inbox category.
+    'notifications' => [
+        'default' => false,
+        'category' => 'runs',
+    ],
     'max_depth' => 10,
     'expired_link' => [
         'url' => null,
