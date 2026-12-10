@@ -115,9 +115,11 @@ it('runs each request inside the host context, given the run its token names, be
 
     getJson('/docket/runs/'.$run->token)->assertStatus($wrapped ? 200 : 404);
     getJson('/docket/runs/'.$run->token.'/logs')->assertStatus($wrapped ? 200 : 404);
-    getJson('/docket/runs?name=tenant-7')->assertOk();
+    $rows = getJson('/docket/runs?name=tenant-7')->assertOk()->json('runs');
 
-    expect($context->seen)->toBe($wrapped ? [$run->id, $run->id, null] : [])->and($context->tenant)->toBeNull();
+    // The list enters no tenant itself (null), then each row's check enters that row's run.
+    expect($context->seen)->toBe($wrapped ? [$run->id, $run->id, null, $run->id] : [])->and($context->tenant)->toBeNull()
+        ->and($rows)->toHaveCount($wrapped ? 1 : 0);
 })->with(['without the hook' => false, 'with the hook' => true]);
 
 it('fails a stale run when it is read, with no scheduler, and only once', function () {

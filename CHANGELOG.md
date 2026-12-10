@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- The runs list checks each row inside the app's `contextUsing()` hook for that row's run, as a single run's routes do. Before, the hook ran once with no run, so a hook that enters the run's tenant entered none, and a tenant-scoped policy such as `SubjectRunPolicy` failed or hid every row. The hook now also runs once per candidate row on the list.
 - With an in-memory SQLite default connection, as in most app test suites, Docket now shares that connection instead of opening a second one that cannot see the app's tables. Apps no longer need `DOCKET_DB_CONNECTION` in `phpunit.xml`; setting it still works. File-backed and other databases keep their separate connection.
 
 ## [0.8.3] - 2026-12-10
