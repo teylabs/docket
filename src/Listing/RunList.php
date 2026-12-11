@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Tey\Docket\Policies\RunPolicy;
 use Tey\Docket\Run;
 use Tey\Docket\RunStatus;
@@ -173,7 +174,16 @@ class RunList
 
                 // Each row's policy check and links run inside the host's context for that run, as a single run's routes do, so a
                 // hook that enters the run's tenant covers every row of a list that spans tenants.
-                $row = $this->inContext(request(), $run, fn () => Gate::forUser($viewer)->allows('view', $run) ? $this->row($run, $linger, $now, $viewer) : null);
+                // A hook that refuses one row (a 403 or 404, say for a run whose tenant was deleted) hides that row, as the run's own
+                // routes would answer, instead of failing the whole list.
+                try {
+                    $row = $this->inContext(request(), $run, fn () => Gate::forUser($viewer)->allows('view', $run) ? $this->row($run, $linger, $now, $viewer) : null);
+                } catch (HttpExceptionInterface $exception) {
+                    if (! in_array($exception->getStatusCode(), [403, 404], true)) {
+                        throw $exception;
+                    }
+                    $row = null;
+                }
 
                 if ($row === null) {
                     continue;
