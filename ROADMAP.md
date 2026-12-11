@@ -16,10 +16,10 @@ Docket 1.0 means: any Laravel app can start work that outlives a request, hand t
 - [x] **v0.8: The kit set.** A tey/kit-drawn set of the Vue components, a configurable poll limiter store, `Docket::contextUsing()`, stale runs failed on read, and the app's own HTTP client for the composables and components.
 - [x] **[v0.9: Console and tree](https://github.com/teylabs/docket/milestone/6).** `Docket::withProgressBar()`, `php artisan docket:watch` and `<DocketTree>` ([#14](https://github.com/teylabs/docket/issues/14)).
 - [x] **[v0.10: Finish notifications](https://github.com/teylabs/docket/milestone/7).** `notify()` tells a run's initiator it finished through inertiaui/notifications, and the kit set is deprecated.
+- [x] **[v0.11: One Vue set](https://github.com/teylabs/docket/milestone/8).** The kit-drawn set and `--tag=docket-kit` are removed; kit apps use a kit recipe over the composables ([#113](https://github.com/teylabs/docket/issues/113)).
 
 ## The countdown to 1.0
 
-- [ ] **[v0.11: One Vue set](https://github.com/teylabs/docket/milestone/8).** The kit-drawn set and `--tag=docket-kit` are removed; kit apps use a kit recipe over the composables ([#113](https://github.com/teylabs/docket/issues/113)).
 - [ ] **[1.0: Stable](https://github.com/teylabs/docket/milestone/4).** A frozen API and JSON contract, a versioning and support policy, complete docs, and a release candidate.
 
 ## After 1.0

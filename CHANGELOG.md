@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## [0.11.0] - 2026-12-11
+
+## One Vue set
+
+Docket now ships one set of Vue components. The kit-drawn set and `--tag=docket-kit`, deprecated in 0.10, are removed; apps on tey/kit draw their run UI with a kit recipe over the `--tag=docket-vue` composables. Nothing else changes, and the JSON contract is the same.
+
+Features affected: apps that publish `--tag=docket-kit`.
 
 ### Removed
 
