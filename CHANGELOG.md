@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- `--tag=docket-kit` and the kit-drawn component set it published, deprecated in 0.10. Apps on tey/kit draw their run UI with a kit recipe over the `--tag=docket-vue` composables. (#113)
+
+### Upgrading
+
+`php artisan vendor:publish --tag=docket-kit` now publishes nothing. A copy already in `resources/js/docket/kit` stays in your app and keeps working with the `--tag=docket-vue` helpers until you replace it with a kit recipe and delete it.
+
 ## [0.10.0] - 2026-12-11
 
 ## Tell people when their run finishes

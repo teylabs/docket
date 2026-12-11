@@ -82,13 +82,9 @@ it('publishes the Vue components under docket-vue to the README\'s @/docket fold
     }
 });
 
-it('publishes the kit-drawn components under docket-kit beside the shared helpers they import', function () {
-    $kit = DocketServiceProvider::pathsToPublish(DocketServiceProvider::class, 'docket-kit');
-
-    expect(array_values($kit))->toBe([resource_path('js/docket/kit')]);
-    foreach (['index.ts', 'DocketProgress.vue', 'DocketRunModal.vue', 'DocketRunDialog.vue', 'DocketRunsList.vue', 'DocketRunsWidget.vue', 'DocketTree.vue'] as $file) {
-        expect(array_key_first($kit).'/'.$file)->toBeFile();
-    }
+it('no longer publishes the kit-drawn set removed in 0.11', function () {
+    expect(DocketServiceProvider::pathsToPublish(DocketServiceProvider::class, 'docket-kit'))->toBe([])
+        ->and(DocketServiceProvider::pathsToPublish(DocketServiceProvider::class, 'docket-vue'))->not->toContain(resource_path('js/docket/kit'));
 });
 
 it('publishes the migration and configuration under their documented tags', function () {

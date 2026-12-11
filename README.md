@@ -455,7 +455,7 @@ It redraws in place every second (`--interval`) until the root finishes, and lea
 
 ### In Vue
 
-`<DocketTree>` shows the root's progress bar with a live list of its children underneath, in both the unstyled and the kit sets:
+`<DocketTree>` shows the root's progress bar with a live list of its children underneath, in Vue:
 
 ```vue
 <!-- resources/js/pages/Shards/Show.vue -->
@@ -1026,23 +1026,7 @@ Every surface reads the same snapshot.
 
 ### Vue and Inertia
 
-> [!WARNING]
-> The kit-drawn set (`--tag=docket-kit`) is deprecated from 0.10 and will be removed in a later major release. New tey/kit apps should draw their run UI with a kit recipe that imports Docket's composables from `@/docket` (published with `--tag=docket-vue`). Existing copies keep working; the tag still publishes until it is removed.
-
-**On tey/kit?** Publish the kit-drawn set too. It has the same props, events and slots as the unstyled components below, drawn with kit parts: the kit `Checklist` for steps, `Meter` for a known total, `Spinner` otherwise, `Badge` for failed and skipped counts, `Alert` for a failure with Retry, `Button` for Download (primary) and View, the kit `Modal` for `DocketRunModal`, and a kit `List` with tone badges for the runs list. It follows the kit's tokens in light and dark.
-
-```bash
-php artisan vendor:publish --tag=docket-vue   # the helpers the kit set imports
-php artisan vendor:publish --tag=docket-kit   # -> resources/js/docket/kit
-```
-
-```vue
-<script setup lang="ts">
-import { DocketRunDialog } from '@/docket/kit'
-</script>
-```
-
-The kit set imports from `@kit/ui`, so it needs an app on tey/kit. Without the kit, use the unstyled components:
+**On tey/kit?** Draw the run UI with a kit recipe that imports Docket's composables and helpers from `@/docket` (published with `--tag=docket-vue`). The kit-drawn set that `--tag=docket-kit` published was removed in 0.11; a copy an app already published keeps working until the app replaces it.
 
 Publish the components into your app, then import them from `@/docket`:
 
