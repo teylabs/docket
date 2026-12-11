@@ -1,6 +1,6 @@
 # API Reference
 
-> API for Docket. Each entry is tagged with the milestone it belongs to. Every entry tagged 0.1 through 0.9 has shipped (the current release is in the [changelog](../CHANGELOG.md)).
+> API for Docket. Each entry is tagged with the milestone it belongs to. Every entry tagged 0.1 through 0.10 has shipped (the current release is in the [changelog](../CHANGELOG.md)).
 
 Namespace `Tey\Docket` unless noted. **0.x** = the milestone that ships it (see Part 5).
 

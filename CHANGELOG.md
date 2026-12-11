@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## [0.10.0] - 2026-12-11
+
+## Tell people when their run finishes
+
+`notify()` sends a run's initiator an inbox row through inertiaui/notifications when the run finishes: Download for an output, or the reason and Retry when it fails. The kit-drawn component set is deprecated in favour of a kit recipe over the Vue composables, and a tenant hook that refuses one row of the runs list now hides that row instead of failing the list.
+
+Features affected: runs whose initiator should hear when they finish (needs the new migration), apps that published `--tag=docket-kit`, and the runs list in a multi-tenant app.
 
 ### Added
 

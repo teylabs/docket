@@ -5,7 +5,7 @@
 
 > [!NOTE]
 > Docket is released as 0.x, so its API can still change between minor versions; [docs/reference.md](docs/reference.md) tags every entry with the version it landed in.
-> Released: runs, items and logs, queued and inline runs, JSON tickets, reporting from the work, run trees, loop protection, cancel and retry, pruning, testing fakes, the package JSON routes with tenant-scoped access, run outputs, a streamed mode over Server-Sent Events, and the Vue components (`useDocketRun`, `<DocketProgress>`, `<DocketRunModal>`, `<DocketRunDialog>`, `<DocketTree>`, the runs list), and the console surfaces (`docket:watch` and `withProgressBar()`).
+> Released: runs, items and logs, queued and inline runs, JSON tickets, reporting from the work, run trees, loop protection, cancel and retry, pruning, testing fakes, the package JSON routes with tenant-scoped access, run outputs, a streamed mode over Server-Sent Events, and the Vue components (`useDocketRun`, `<DocketProgress>`, `<DocketRunModal>`, `<DocketRunDialog>`, `<DocketTree>`, the runs list), the console surfaces (`docket:watch` and `withProgressBar()`), and inbox notifications when a run finishes (`notify()`).
 
 Docket wraps any piece of work in your Laravel app, from one statement to a queued import of a million rows, in a run: a durable record that it happened, with a ticket you can hand to a page, a console or an API client. Code running inside the work, down to a model observer, can report to the run as it goes. Long work usually means a spinner, a status column, a progress table and a polling endpoint written for each feature. With Docket, each one reads the same status, even after a reload, and can retry only the rows that failed.
 
