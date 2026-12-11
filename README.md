@@ -1286,7 +1286,7 @@ Docket::contextUsing(function (Closure $next, Request $request, ?Run $run) {
 });
 ```
 
-On the runs list (`GET /docket/runs`) the hook first wraps the whole request with `$run` null, which you scope with `scopeUsing()`, then wraps each candidate row's policy check with that row's run, so a list that spans tenants checks each row in its own (from 0.9). Always return `$next()`'s value. With the hook in place, `SubjectRunPolicy` and your own policies load the subject as usual.
+On the runs list (`GET /docket/runs`) the hook first wraps the whole request with `$run` null, which you scope with `scopeUsing()`, then wraps each candidate row's policy check with that row's run, so a list that spans tenants checks each row in its own (from 0.9). A hook that aborts one row with a 403 or 404, such as for a run whose tenant was deleted, hides that row rather than failing the list (0.10). Always return `$next()`'s value. With the hook in place, `SubjectRunPolicy` and your own policies load the subject as usual.
 
 This policy replaces the initiator rule; it does not add to it. Guests, missing or deleted subjects, and subjects without an allowing policy are denied. A resolver returning `null` also denies access. Each check reads the stored subject again and evaluates the requested viewer's permissions, so membership revocation takes effect on the next poll. Children are checked independently, not granted access through their parent. No tenant attributes are added to tickets or snapshots.
 

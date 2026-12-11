@@ -122,6 +122,28 @@ it('runs each request inside the host context, given the run its token names, be
         ->and($rows)->toHaveCount($wrapped ? 1 : 0);
 })->with(['without the hook' => false, 'with the hook' => true]);
 
+it('hides a row whose context hook refuses it, instead of failing the whole runs list', function (int $status) {
+    signInAs(1);
+    $kept = Run::create(['name' => 'import', 'initiator_type' => User::class, 'initiator_id' => '1']);
+    $orphan = Run::create(['name' => 'import', 'initiator_type' => User::class, 'initiator_id' => '1']);
+    Docket::contextUsing(function (Closure $next, $request, ?Run $run) use ($orphan, $status) {
+        abort_if($run?->id === $orphan->id, $status);
+
+        return $next();
+    });
+
+    expect(getJson('/docket/runs?name=import')->assertOk()->json('runs.*.id'))->toBe([$kept->id]);
+    getJson('/docket/runs/'.$orphan->token)->assertStatus($status);
+})->with([404, 403]);
+
+it('still fails the runs list when a context hook fails some other way', function () {
+    signInAs(1);
+    Run::create(['name' => 'import', 'initiator_type' => User::class, 'initiator_id' => '1']);
+    Docket::contextUsing(fn (Closure $next, $request, ?Run $run) => $run === null ? $next() : abort(500));
+
+    getJson('/docket/runs?name=import')->assertStatus(500);
+});
+
 it('fails a stale run when it is read, with no scheduler, and only once', function () {
     freezeTime();
     Event::fake([RunFinished::class]);
