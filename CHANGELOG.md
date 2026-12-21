@@ -1,10 +1,16 @@
 # Changelog
 
-## Unreleased
+## [0.11.1] - 2026-12-21
+
+## Runs settle inside their tenant
+
+A run that finishes when a transaction commits after its tenant block has ended now settles inside that tenant, so apps with tenant-scoped runs (row-level security) see it finish. Nothing else changes, and the JSON contract is the same.
+
+Features affected: apps on spatie/laravel-multitenancy whose runs are tenant-scoped.
 
 ### Fixed
 
-- A run that finishes when a transaction commits after its tenant block has ended now settles inside that tenant too: the step that runs its completion listeners and callbacks, clears `settling` and reads the run back re-enters the spatie/laravel-multitenancy tenant current when the run finished, as the finish itself already did. Under a tenant-scoped policy (row-level security) that step could not see the run, so `settling` stayed true, `RunFinished` never fired and the read threw. `ItemFinished` and `LoopDetected` re-enter the tenant the same way.
+- A run that finishes when a transaction commits after its tenant block has ended now settles inside that tenant too: the step that runs its completion listeners and callbacks, clears `settling` and reads the run back re-enters the spatie/laravel-multitenancy tenant current when the run finished, as the finish itself already did. Under a tenant-scoped policy (row-level security) that step could not see the run, so `settling` stayed true, `RunFinished` never fired and the read threw. `ItemFinished` and `LoopDetected` re-enter the tenant the same way. (#118)
 
 ## [0.11.0] - 2026-12-11
 
