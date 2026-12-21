@@ -5,6 +5,7 @@ namespace Tey\Docket\Reporting;
 use Closure;
 use Illuminate\Support\Facades\Event;
 use Tey\Docket\Console\ProgressBars;
+use Tey\Docket\Dispatch\Transactions;
 use Tey\Docket\Events\ItemFinished;
 use Tey\Docket\ItemStatus;
 use Tey\Docket\Run;
@@ -85,7 +86,7 @@ class Reporter
                 ItemStatus::Skipped => $stored->skipped_count + 1,
                 ItemStatus::Pending => throw new \LogicException('An outcome must be terminal.'),
             });
-            $stored->getConnection()->afterCommit(fn () => Event::dispatch(new ItemFinished($stored->refresh(), $item)));
+            app(Transactions::class)->afterCommit($stored->getConnection(), fn () => Event::dispatch(new ItemFinished($stored->refresh(), $item)));
         });
     }
 }

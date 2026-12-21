@@ -62,7 +62,8 @@ class Lifecycle
                 'settling' => true,
             ]);
 
-            $connection->afterCommit(fn () => $this->notify($run));
+            // Inside the tenant the run finished in: the commit may land after it has ended, and notify() reads the run back.
+            app(Transactions::class)->afterCommit($connection, fn () => $this->notify($run));
 
             if ($propagate) {
                 app(RollUp::class)->changed($before, $run);

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A run that finishes when a transaction commits after its tenant block has ended now settles inside that tenant too: the step that runs its completion listeners and callbacks, clears `settling` and reads the run back re-enters the spatie/laravel-multitenancy tenant current when the run finished, as the finish itself already did. Under a tenant-scoped policy (row-level security) that step could not see the run, so `settling` stayed true, `RunFinished` never fired and the read threw. `ItemFinished` and `LoopDetected` re-enter the tenant the same way.
+
 ## [0.11.0] - 2026-12-11
 
 ## One Vue set
