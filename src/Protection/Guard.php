@@ -4,6 +4,7 @@ namespace Tey\Docket\Protection;
 
 use Illuminate\Support\Facades\Event;
 use Tey\Docket\Dispatch\Lifecycle;
+use Tey\Docket\Dispatch\Transactions;
 use Tey\Docket\Events\LoopDetected as LoopDetectedEvent;
 use Tey\Docket\Exceptions\DepthExceeded;
 use Tey\Docket\Exceptions\LoopDetected;
@@ -55,7 +56,7 @@ class Guard
         $exception = new LoopDetected($job, $reference);
         $run->getConnection()->transaction(function () use ($run, $repeats, $fingerprint, $exception): void {
             $this->fail($run, $exception);
-            $run->getConnection()->afterCommit(fn () => Event::dispatch(new LoopDetectedEvent($run->refresh(), $repeats, $fingerprint)));
+            app(Transactions::class)->afterCommit($run->getConnection(), fn () => Event::dispatch(new LoopDetectedEvent($run->refresh(), $repeats, $fingerprint)));
         }, 5);
         report($exception);
 

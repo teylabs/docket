@@ -2,15 +2,19 @@
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Multitenancy\Contracts\IsTenant;
 use Spatie\Multitenancy\Multitenancy;
 use Spatie\Multitenancy\MultitenancyServiceProvider;
+use Tey\Docket\Events\RunFinished;
 use Tey\Docket\Facades\Docket;
+use Tey\Docket\Run;
 use Tey\Docket\RunStatus;
 use Tey\Docket\Tests\Fixtures\Tenant;
 use Tey\Docket\Tests\Fixtures\TenantWork;
+use Tey\Docket\Tests\Fixtures\TransactionalTenant;
 
 use function Pest\Laravel\artisan;
 
@@ -37,10 +41,10 @@ afterEach(function () {
 });
 
 /** spatie/laravel-multitenancy as a host app configures it; a test that never calls this runs without the package booted. */
-function useTenancy(bool $tenantAwareByDefault = true): void
+function useTenancy(bool $tenantAwareByDefault = true, string $model = Tenant::class): void
 {
     config([
-        'multitenancy.tenant_model' => Tenant::class, 'multitenancy.switch_tenant_tasks' => [], 'multitenancy.tenant_finder' => null,
+        'multitenancy.tenant_model' => $model, 'multitenancy.switch_tenant_tasks' => [], 'multitenancy.tenant_finder' => null,
         'multitenancy.queues_are_tenant_aware_by_default' => $tenantAwareByDefault,
     ]);
     app()->register(MultitenancyServiceProvider::class);
@@ -121,4 +125,31 @@ it('dispatches as before when multitenancy is not configured', function () {
     DB::commit();
 
     expect(Queue::size())->toBe(1)->and(tenantResults())->toBe(['tenant:none']);
+});
+
+it('settles a run inside the tenant it finished in, after a commit that lands once the tenant has ended', function () {
+    // On the app's own connection, as a row-level security app runs Docket, so Docket's transactions nest in the tenant's.
+    config(['docket.connection' => 'testing']);
+    useTenancy(model: TransactionalTenant::class);
+    $tenant = TransactionalTenant::query()->create();
+    $seen = [];
+    Event::listen(RunFinished::class, function (RunFinished $event) use (&$seen): void {
+        $seen[] = [TransactionalTenant::current()?->getKey(), $event->run->status];
+    });
+    // A strict tenant policy, as row-level security is: outside every tenant no run can be seen or changed.
+    Run::addGlobalScope('tenant', fn ($query) => TransactionalTenant::current() === null ? $query->whereRaw('1 = 0') : $query);
+
+    try {
+        // Committed for real: Docket finishes the run when the outer transaction commits, inside the tenant whose own transaction then commits
+        // after the tenant has ended, and settles it after that.
+        DB::transaction(fn () => $tenant->execute(fn () => Docket::run('report.build', fn () => null)));
+    } finally {
+        Run::withoutGlobalScope('tenant');
+    }
+    $run = Run::query()->withoutGlobalScope('tenant')->sole();
+
+    expect($run->status)->toBe(RunStatus::Succeeded)
+        ->and($run->settling)->toBeFalse()
+        ->and($seen)->toBe([[$tenant->getKey(), RunStatus::Succeeded]])
+        ->and(TransactionalTenant::current())->toBeNull();
 });

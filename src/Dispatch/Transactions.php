@@ -3,6 +3,7 @@
 namespace Tey\Docket\Dispatch;
 
 use Closure;
+use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Database\Events\TransactionRolledBack;
@@ -40,6 +41,27 @@ class Transactions
 
             // The commit may land after the dispatching tenant block has ended, so the enqueue re-enters that tenant; execute() restores the
             // tenant current at commit in its own finally.
+            $tenant->execute(function () use ($callback): void {
+                $callback();
+            });
+        });
+    }
+
+    /**
+     * Runs the callback once the connection's transaction commits, inside the spatie/laravel-multitenancy tenant current now, as dispatch() does:
+     * the commit may land after the tenant block has ended, and the callback reads the run back (a tenant-scoped app may only see it there).
+     */
+    public function afterCommit(Connection $connection, Closure $callback): void
+    {
+        $tenant = $this->currentTenant();
+
+        $connection->afterCommit(function () use ($callback, $tenant): void {
+            if ($tenant === null) {
+                $callback();
+
+                return;
+            }
+
             $tenant->execute(function () use ($callback): void {
                 $callback();
             });
