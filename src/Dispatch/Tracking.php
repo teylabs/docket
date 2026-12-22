@@ -78,11 +78,13 @@ class Tracking
         $id = $event->job->payload()['docket']['id'] ?? null;
 
         if (is_string($id)) {
-            $run = Run::findOrFail($id);
+            app(QueueContext::class)->within($event->job, function () use ($id): void {
+                $run = Run::findOrFail($id);
 
-            if ($run->status === RunStatus::Queued) {
-                $run->update(['status' => RunStatus::Running]);
-            }
+                if ($run->status === RunStatus::Queued) {
+                    $run->update(['status' => RunStatus::Running]);
+                }
+            });
         }
     }
 
@@ -91,13 +93,15 @@ class Tracking
         $metadata = $event->job->payload()['docket'] ?? null;
 
         if (is_array($metadata) && is_string($metadata['id']) && is_string($metadata['work_id']) && $metadata['finishes'] && ! $event->job->isReleased() && ! $event->job->hasFailed()) {
-            $run = Run::findOrFail($metadata['id']);
+            app(QueueContext::class)->within($event->job, function () use ($metadata): void {
+                $run = Run::findOrFail($metadata['id']);
 
-            if (is_string($metadata['item_key'])) {
-                app(Reporter::class)->settle($run, $metadata['item_key'], ItemStatus::Succeeded);
-            }
+                if (is_string($metadata['item_key'])) {
+                    app(Reporter::class)->settle($run, $metadata['item_key'], ItemStatus::Succeeded);
+                }
 
-            app(Work::class)->complete($run->id, $metadata['work_id']);
+                app(Work::class)->complete($run->id, $metadata['work_id']);
+            });
         }
     }
 
@@ -106,16 +110,18 @@ class Tracking
         $metadata = $event->job->payload()['docket'] ?? null;
 
         if (is_array($metadata) && is_string($metadata['id']) && is_string($metadata['work_id'])) {
-            if (is_string($metadata['item_key'])) {
-                app(Reporter::class)->settle(Run::findOrFail($metadata['id']), $metadata['item_key'], ItemStatus::Failed, code: 'run.job_failed');
-                app(Work::class)->complete($metadata['id'], $metadata['work_id']);
+            app(QueueContext::class)->within($event->job, function () use ($metadata): void {
+                if (is_string($metadata['item_key'])) {
+                    app(Reporter::class)->settle(Run::findOrFail($metadata['id']), $metadata['item_key'], ItemStatus::Failed, code: 'run.job_failed');
+                    app(Work::class)->complete($metadata['id'], $metadata['work_id']);
 
-                return;
-            }
+                    return;
+                }
 
-            app(Lifecycle::class)->finish($metadata['id'], RunStatus::Failed, ['code' => 'run.failed', 'params' => []]);
+                app(Lifecycle::class)->finish($metadata['id'], RunStatus::Failed, ['code' => 'run.failed', 'params' => []]);
+            });
 
-            if (is_string($metadata['batch_id'])) {
+            if (is_string($metadata['batch_id']) && ! is_string($metadata['item_key'])) {
                 Bus::findBatch($metadata['batch_id'])?->cancel();
             }
         }

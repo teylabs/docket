@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Docket::queueContextUsing()` wraps Docket's own work on a queue worker in the host's context, given the queue job, so an app whose runs are tenant-scoped (row-level security) can enter the run's tenant before Docket looks the run up. Without it, a queued run under a strict policy failed on the worker with "No query results for model [Tey\Docket\Run]" before its handler ran. The job's handler runs outside the hook, the job's `Context` is restored afterwards, and `sync` jobs skip it. Docket never bypasses the policy itself, and the JSON contract is unchanged (`schema_version` 1). (#122)
+
 ## [0.11.2] - 2026-12-22
 
 ## A rollback keeps its own exception
