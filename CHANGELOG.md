@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## [0.11.2] - 2026-12-22
+
+## A rollback keeps its own exception
+
+With Docket on the app's own connection, a run dispatched inside a transaction that rolls back no longer hides the exception that caused the rollback. Nothing else changes, and the JSON contract is the same.
+
+Features affected: apps that set `docket.connection` to the app's connection, such as apps under row-level security.
 
 ### Fixed
 
