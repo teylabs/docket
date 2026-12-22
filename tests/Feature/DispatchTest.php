@@ -244,6 +244,21 @@ it('waits for the outer commit and records rollback without queuing work', funct
     Event::assertDispatchedTimes(RunFinished::class, 3);
 });
 
+it('lets the original exception through when a rollback on the app connection takes the run with it', function () {
+    // On the app's own connection, as a row-level security app runs Docket, the run's row rolls back with the transaction that created it.
+    config(['docket.connection' => 'testing']);
+    Event::fake([RunFinished::class]);
+
+    expect(fn () => DB::transaction(function (): void {
+        Docket::dispatch(new RecordWork('lost'));
+
+        throw new RuntimeException('original');
+    }))->toThrow(RuntimeException::class, 'original');
+
+    expect(Run::count())->toBe(0)->and(Queue::size())->toBe(0);
+    Event::assertNotDispatched(RunFinished::class);
+});
+
 it('reuses only unfinished runs with the same name and subject for unique dispatches', function () {
     signInAs(); // reuse is per initiator: an unattributed dispatch always starts fresh
 

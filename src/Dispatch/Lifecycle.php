@@ -19,9 +19,11 @@ class Lifecycle
     {
         $connection = (new Run)->getConnection();
         $connection->transaction(function () use ($connection, $id, $status, $error, $propagate): void {
-            $run = Run::query()->lockForUpdate()->findOrFail($id);
+            $run = Run::query()->lockForUpdate()->find($id);
 
-            if ($run->finished()) {
+            // On the app's own connection a rollback takes the run's row with it; there is nothing left to finish, and throwing here would
+            // hide the exception that caused the rollback.
+            if ($run === null || $run->finished()) {
                 return;
             }
 

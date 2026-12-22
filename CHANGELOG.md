@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A run dispatched inside a transaction that rolls back no longer hides the exception that caused the rollback when Docket shares the app's connection. The rollback takes the run's row with it, and finishing it threw "No query results for model [Tey\Docket\Run]" in place of the original exception; there is now nothing to finish and the original exception reaches the caller. (#119)
+
 ## [0.11.1] - 2026-12-21
 
 ## Runs settle inside their tenant
