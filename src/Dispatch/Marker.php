@@ -21,30 +21,32 @@ class Marker
 
     public function handle(object $job, Closure $next): mixed
     {
-        $run = app(CurrentRun::class)->current() ?? Run::findOrFail($this->runId);
+        // Docket's own reads and writes run inside the host's queue context; the job's handler runs outside it, as it was dispatched.
+        $context = app(QueueContext::class);
+        $queued = QueueContext::of($job);
+        $run = app(CurrentRun::class)->current() ?? $context->within($queued, fn (): Run => Run::findOrFail($this->runId));
         $run->reportingKey = $this->itemKey;
 
-        if ($run->failed() || $run->cancelled() || $run->completion_status !== null) {
-            return null;
-        }
-
         try {
-            $run->throwIfCancelled();
+            $skip = $context->within($queued, function () use ($job, $run): bool {
+                if ($run->failed() || $run->cancelled() || $run->completion_status !== null) {
+                    return true;
+                }
 
-            if ($this->itemKey !== null && app(Reporter::class)->succeeded($run, $this->itemKey)) {
-                return null;
-            }
+                $run->throwIfCancelled();
 
-            if (method_exists($job, 'batch') && $job->batch()?->cancelled()) {
-                return null;
-            }
+                return ($this->itemKey !== null && app(Reporter::class)->succeeded($run, $this->itemKey))
+                    || (method_exists($job, 'batch') && $job->batch()?->cancelled());
+            });
 
-            return $next($job);
+            return $skip ? null : $next($job);
         } catch (RunFailed $exception) {
-            $child = app(CurrentRun::class)->failureChild($exception, $run);
-            app(Lifecycle::class)->finish($run->id, RunStatus::Failed, $child === null
-                ? ['code' => $exception->failureCode, 'params' => $exception->params]
-                : ['code' => 'run.child_failed', 'params' => ['child' => $child]]);
+            $context->within($queued, function () use ($exception, $run): void {
+                $child = app(CurrentRun::class)->failureChild($exception, $run);
+                app(Lifecycle::class)->finish($run->id, RunStatus::Failed, $child === null
+                    ? ['code' => $exception->failureCode, 'params' => $exception->params]
+                    : ['code' => 'run.child_failed', 'params' => ['child' => $child]]);
+            });
 
             if (method_exists($job, 'batch')) {
                 $job->batch()?->cancel();
@@ -67,8 +69,10 @@ class Marker
                 throw $exception;
             }
 
-            app(Reporter::class)->settle($run, $this->itemKey, ItemStatus::Failed, code: 'run.job_failed');
-            app(Work::class)->complete($run->id, $this->workId);
+            $context->within($queued, function () use ($run): void {
+                app(Reporter::class)->settle($run, $this->itemKey ?? '', ItemStatus::Failed, code: 'run.job_failed');
+                app(Work::class)->complete($run->id, $this->workId);
+            });
             if (property_exists($job, 'chained')) {
                 $job->chained = [];
             }

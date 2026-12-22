@@ -5,6 +5,7 @@ namespace Tey\Docket;
 use Closure;
 use DateTimeInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use InertiaUI\Notifications\InboxMessage;
@@ -37,6 +38,20 @@ class Docket
     public function contextUsing(Closure $wrap): Listing\RunList
     {
         return $this->runs()->contextUsing($wrap);
+    }
+
+    /**
+     * Wraps Docket's own work on a queue worker in the host's context, given the queue job: starting a queued run before the job's
+     * handler, the job middleware's checks and failure handling, and finishing the run afterwards. Docket looks the run up only inside
+     * the wrap, so an app whose runs are tenant-scoped (row-level security) enters the run's tenant from what the job carries, such as
+     * the tenant id spatie/laravel-multitenancy puts in the job's Context. The job's own handler runs outside it and enters its tenant
+     * as it already does. `sync` jobs skip it. Return `$next()`'s value, and leave the context when it returns or throws.
+     *
+     * @param  Closure(Closure(): mixed, Job): mixed  $wrap
+     */
+    public function queueContextUsing(Closure $wrap): void
+    {
+        app(Dispatch\QueueContext::class)->using($wrap);
     }
 
     /**

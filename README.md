@@ -1272,6 +1272,26 @@ Docket::contextUsing(function (Closure $next, Request $request, ?Run $run) {
 
 On the runs list (`GET /docket/runs`) the hook first wraps the whole request with `$run` null, which you scope with `scopeUsing()`, then wraps each candidate row's policy check with that row's run, so a list that spans tenants checks each row in its own (from 0.9). A hook that aborts one row with a 403 or 404, such as for a run whose tenant was deleted, hides that row rather than failing the list (0.10). Always return `$next()`'s value. With the hook in place, `SubjectRunPolicy` and your own policies load the subject as usual.
 
+#### Entering the run's tenant on a queue worker
+
+A queue worker starts each job outside every tenant, and Docket reads and writes a queued run before the job's handler runs: it marks the run running, checks it before the handler, and settles it afterwards. Under a strict tenant policy (row-level security) the worker can't see the run there, so the job fails with "No query results for model [Tey\Docket\Run]". Register a queue context hook, given the queue job, that enters the run's tenant from what the job carries:
+
+```php
+// app/Providers/AppServiceProvider.php, boot()
+use Closure;
+use Illuminate\Contracts\Queue\Job;
+use Illuminate\Support\Facades\Context;
+use Tey\Docket\Facades\Docket;
+
+Docket::queueContextUsing(function (Closure $next, Job $job) {
+    $workspace = Workspace::find(Context::get('tenantId')); // spatie/laravel-multitenancy carries the dispatching tenant's id here
+
+    return $workspace ? $workspace->execute($next) : $next();
+});
+```
+
+Docket runs only its own reads and writes inside the hook. The job's handler runs outside it and enters its tenant as it already does, so a long job can commit in batches. Leave the tenant when `$next()` returns or throws, as `execute()` does, and return its value. Docket puts the job's `Context` back afterwards, so leaving a tenant doesn't clear the id for the next step. Jobs on the `sync` connection skip the hook: the dispatcher's tenant is still current (from 0.12).
+
 This policy replaces the initiator rule; it does not add to it. Guests, missing or deleted subjects, and subjects without an allowing policy are denied. A resolver returning `null` also denies access. Each check reads the stored subject again and evaluates the requested viewer's permissions, so membership revocation takes effect on the next poll. Children are checked independently, not granted access through their parent. No tenant attributes are added to tickets or snapshots.
 
 ### Custom Policies

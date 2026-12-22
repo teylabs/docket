@@ -6,6 +6,7 @@ use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Laravel\SerializableClosure\SerializableClosure;
+use Tey\Docket\CurrentRun;
 use Tey\Docket\Run;
 
 /** @internal */
@@ -17,6 +18,8 @@ class InvokeClosure implements ShouldQueue
 
     public function handle(): void
     {
-        ($this->callback)(Run::findOrFail($this->runId));
+        $current = app(CurrentRun::class)->current();
+
+        ($this->callback)($current?->id === $this->runId ? $current : app(QueueContext::class)->within(QueueContext::of($this), fn (): Run => Run::findOrFail($this->runId)));
     }
 }
