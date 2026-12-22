@@ -148,3 +148,35 @@ it('gives a queued closure its run inside the workspace', function () {
         ->and(DB::table('work_results')->pluck('label')->all())->toBe(['closure:import.apply'])
         ->and(runInWorkspace($id)[0])->toBe('succeeded');
 })->skip(! getenv('DOCKET_TEST_PGSQL_DATABASE'), 'Row-level security needs PostgreSQL: set DOCKET_TEST_PGSQL_DATABASE.');
+
+it('gives every wrap the job\'s Context from before the handler, even after the handler forgets the tenant there', function () {
+    config(['queue.default' => 'database', 'queue.failed.driver' => null]);
+    Schema::create('jobs', function (Blueprint $table) {
+        $table->bigIncrements('id');
+        $table->string('queue')->index();
+        $table->longText('payload');
+        $table->unsignedTinyInteger('attempts');
+        $table->unsignedInteger('reserved_at')->nullable();
+        $table->unsignedInteger('available_at');
+        $table->unsignedInteger('created_at');
+    });
+    /** @var ArrayObject<int, mixed> $seen */
+    $seen = new ArrayObject;
+    Docket::queueContextUsing(function (Closure $next) use ($seen) {
+        $seen[] = Context::get('tenantId');
+
+        return $next();
+    });
+    Context::add('tenantId', 7);
+    $id = Docket::job(function (): void {
+        Context::forget('tenantId'); // the handler leaves its workspace, as a host's workspace exit does
+    })->name('import.apply')->dispatch()->id;
+    Context::forget('tenantId');
+
+    artisan('queue:work', ['--once' => true, '--sleep' => 0])->assertSuccessful();
+
+    expect(Run::query()->findOrFail($id)->status->value)->toBe('succeeded')
+        ->and(count($seen))->toBeGreaterThan(2)
+        ->and(array_unique($seen->getArrayCopy()))->toBe([7])
+        ->and(Context::get('tenantId'))->toBeNull();
+})->skip((bool) getenv('DOCKET_TEST_PGSQL_DATABASE'), 'The PostgreSQL run creates its own queue tables; this checks Context on SQLite.');

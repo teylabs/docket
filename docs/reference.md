@@ -174,7 +174,7 @@ When `add()` enqueueing fails, Docket records `run.failed` and stops later deliv
 | `find(string $token): ?Run` | Find a run by its token. It doesn't check access. | 0.1 |
 | `fake(): DocketFake` | Swap in the fake (see below). | 0.1 |
 | `notifyUsing(Closure(InboxMessage, Run): InboxMessage $describe): void` | Adjust every run's inbox notification before it is sent, such as `->url()` to the subject or `->for()` a tenant. | 0.10 |
-| `queueContextUsing(Closure(Closure $next, Job $job): mixed $wrap): void` | Wraps Docket's own work on a queue worker in the host's context (a tenant), given the queue job: marking a queued run running before the handler, the job middleware's checks and failure handling, and settling the run after the job. The run is read only inside the wrap; the job's handler runs outside it. Not called for `sync` jobs. Return `$next()`. | 0.12 |
+| `queueContextUsing(Closure(Closure $next, Job $job): mixed $wrap): void` | Wraps Docket's own work on a queue worker in the host's context (a tenant), given the queue job: marking a queued run running before the handler, the job middleware's checks and failure handling, and settling the run after the job. The run is read only inside the wrap; the job's handler runs outside it. Not called for `sync` jobs. Return `$next()`. | 0.11.3 |
 
 ### `PendingRun` (built by the facade or `Run::retry()`)
 

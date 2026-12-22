@@ -1290,7 +1290,7 @@ Docket::queueContextUsing(function (Closure $next, Job $job) {
 });
 ```
 
-Docket runs only its own reads and writes inside the hook. The job's handler runs outside it and enters its tenant as it already does, so a long job can commit in batches. Leave the tenant when `$next()` returns or throws, as `execute()` does, and return its value. Docket puts the job's `Context` back afterwards, so leaving a tenant doesn't clear the id for the next step. Jobs on the `sync` connection skip the hook: the dispatcher's tenant is still current (from 0.12).
+Docket runs only its own reads and writes inside the hook. The job's handler runs outside it and enters its tenant as it already does, so a long job can commit in batches. Leave the tenant when `$next()` returns or throws, as `execute()` does, and return its value. Every wrap sees the job's `Context` as it was before the handler ran, and Docket puts the `Context` back afterwards, so a handler that leaves its tenant and forgets the id doesn't stop the final wrap from finding it. Jobs on the `sync` connection skip the hook: the dispatcher's tenant is still current (from 0.11.3).
 
 This policy replaces the initiator rule; it does not add to it. Guests, missing or deleted subjects, and subjects without an allowing policy are denied. A resolver returning `null` also denies access. Each check reads the stored subject again and evaluates the requested viewer's permissions, so membership revocation takes effect on the next poll. Children are checked independently, not granted access through their parent. No tenant attributes are added to tickets or snapshots.
 

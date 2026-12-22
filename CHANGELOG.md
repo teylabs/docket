@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A `queueContextUsing()` hook now sees the job's `Context` as it was before the handler ran in every wrap, including the one that settles the run after the job. Before, a handler that left its tenant and forgot the tenant id in `Context` left a hook that read the id from `Context` without it, so the run stayed `running`.
+
 ## [0.11.3] - 2026-12-22
 
 ## Queued runs start under row-level security
