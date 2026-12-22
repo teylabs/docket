@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## [0.11.4] - 2026-12-22
+
+## A queued run settles after its handler leaves the tenant
+
+A `queueContextUsing()` hook that reads the tenant from `Context` now finds it in every wrap, so a queued run no longer stays `running` when its handler leaves its tenant. Nothing else changes, and the JSON contract is the same.
+
+Features affected: queued runs in apps that use `queueContextUsing()`.
 
 ### Fixed
 
