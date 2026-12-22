@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- With Docket on the app's own connection, a run dispatched inside a transaction that rolls back no longer replaces the exception that caused the rollback with `ModelNotFoundException`. The rollback removes the run's row, so there is no run left to fail. (#119)
+
 ## [0.11.1] - 2026-12-21
 
 ## Runs settle inside their tenant

@@ -252,6 +252,18 @@ it('waits for application commits and settles rolled back trees', function (bool
         ->and($ticket->run()->progress->done)->toBe(2);
 })->with([true, false]);
 
+it('lets the original exception through when a rollback on the app\'s connection removes the run', function () {
+    config(['docket.connection' => 'testing']);
+
+    expect(fn () => DB::transaction(function () {
+        Docket::job(fn () => null)->name('queued')->dispatch();
+
+        throw new RuntimeException('original');
+    }))->toThrow(RuntimeException::class, 'original');
+
+    expect(Run::query()->count())->toBe(0);
+});
+
 it('counts cancelled children only in total and does not turn their parent partial', function () {
     $root = Docket::run('root', function () {
         Docket::run('cancelled', function (Run $child) {

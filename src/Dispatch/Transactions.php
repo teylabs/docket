@@ -8,6 +8,7 @@ use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Spatie\Multitenancy\Contracts\IsTenant;
+use Tey\Docket\Run;
 use Tey\Docket\RunStatus;
 
 /** @internal */
@@ -92,6 +93,13 @@ class Transactions
         foreach ($this->pending as $id => $pending) {
             if ($pending['connection'] === $event->connectionName && $pending['level'] > $event->connection->transactionLevel()) {
                 unset($this->pending[$id]);
+
+                // On the app's own connection the rollback took the run's row with it, so there is no run left to finish; failing here
+                // would replace the exception that caused the rollback.
+                if (! Run::query()->whereKey($id)->exists()) {
+                    continue;
+                }
+
                 app(Lifecycle::class)->finish($id, RunStatus::Failed, ['code' => 'run.rolled_back', 'params' => []]);
             }
         }
