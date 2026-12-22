@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## [0.11.3] - 2026-12-22
+
+## Queued runs start under row-level security
+
+`Docket::queueContextUsing()` lets an app enter a queued run's tenant on the worker before Docket reads the run, so queued runs about tenant records start under a fail-closed row-level security policy. Without the hook, nothing changes, and the JSON contract is the same.
+
+Features affected: queued runs in apps whose runs are tenant-scoped by row-level security.
 
 ### Added
 
