@@ -19,6 +19,6 @@ final class PollLimiter
         $limiter = is_string($store) && $store !== '' ? new RateLimiter(Cache::store($store)) : app(RateLimiter::class);
 
         abort_if($limiter->tooManyAttempts($key, $attempts), 429, '', ['Retry-After' => (string) $limiter->availableIn($key)]);
-        $limiter->hit($key, $seconds);
+        $limiter->increment($key, $seconds);
     }
 }
