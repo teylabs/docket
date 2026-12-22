@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.2] - 2026-12-22
+
+## A rollback keeps its own exception
+
+With Docket on the app's own connection, a run dispatched inside a transaction that rolls back no longer hides the exception that caused the rollback. Nothing else changes, and the JSON contract is the same.
+
+Features affected: apps that set `docket.connection` to the app's connection, such as apps under row-level security.
+
+### Fixed
+
+- A run dispatched inside a transaction that rolls back no longer hides the exception that caused the rollback when Docket shares the app's connection. The rollback takes the run's row with it, and finishing it threw "No query results for model [Tey\Docket\Run]" in place of the original exception; there is now nothing to finish and the original exception reaches the caller. (#119)
+
 ## [0.11.1] - 2026-12-21
 
 ## Runs settle inside their tenant
