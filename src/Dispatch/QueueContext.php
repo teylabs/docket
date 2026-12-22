@@ -10,8 +10,8 @@ use Illuminate\Queue\Jobs\SyncJob;
 /**
  * Runs Docket's own reads and writes on a queue worker inside the host's `queueContextUsing()` wrap: starting the run, the job
  * middleware's checks and failure handling, and finishing it. A sync job keeps the dispatcher's context, which is still current.
- * The job's Context is put back afterwards: leaving a spatie/laravel-multitenancy tenant forgets its id there, and the package's
- * own listener and the job still need it.
+ * Each wrap sees the job's Context as it was before the handler ran, so a hook can read the dispatching tenant from it even after
+ * the handler left its tenant and forgot the id there; the Context is put back as it was afterwards.
  *
  * @internal
  */
@@ -19,6 +19,9 @@ class QueueContext
 {
     /** @var (Closure(Closure(): mixed, Job): mixed)|null */
     private ?Closure $wrap = null;
+
+    /** @var \WeakMap<Job, array{array<string, mixed>, array<string, mixed>}>|null The Context each job had when Docket first wrapped it. */
+    private ?\WeakMap $snapshots = null;
 
     /** @param (Closure(Closure(): mixed, Job): mixed)|null $wrap */
     public function using(?Closure $wrap): void
@@ -40,6 +43,10 @@ class QueueContext
 
         $context = app(Repository::class);
         [$data, $hidden] = [$context->all(), $context->allHidden()];
+        $this->snapshots ??= new \WeakMap;
+        $this->snapshots[$job] ??= [$data, $hidden];
+        [$jobData, $jobHidden] = $this->snapshots[$job];
+        $context->flush()->add($jobData)->addHidden($jobHidden);
 
         try {
             /** @var T */
