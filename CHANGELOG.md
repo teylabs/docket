@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## [0.11.5] - 2026-12-24
+
+## A retry carries the kit's page headers
+
+The run dialog's retry now tells a tey/kit server which person and workspace its page was drawn for, so the kit refuses a retry from a stale tab. Nothing else changes, and the JSON contract is the same.
+
+Features affected: the published run UI's retry in apps on tey/kit 0.186.1 or later.
 
 ### Fixed
 
