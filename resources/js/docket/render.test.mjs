@@ -330,6 +330,35 @@ test('a retry by default sends the kit page headers of the Inertia page shown no
     }
 });
 
+test('a retry refused for a stale page sets refused from its code; Docket\'s own 409 does not', async () => {
+    const failed = run({ revision: 4, status: 'failed', links: { poll: '/docket/runs/t', retry: '/docket/runs/t/retry' } });
+    const answers = [
+        { ok: true, status: 200, body: failed },
+        { ok: false, status: 409, body: { message: 'This page is out of date.', code: 'workspace_changed' } },
+        { ok: false, status: 409, body: { message: 'Conflict' } },
+    ];
+    const request = async () => { const { ok, status, body } = answers.shift(); return { ok, status, headers: { get: () => null }, json: async () => body }; };
+    const state = useDocketRun(run({ links: { poll: '/docket/runs/t' } }), { request });
+    await settle();
+    await state.retry();
+    assert.equal(state.refused.value, 'workspace_changed');
+    assert.equal(state.unavailable.value, false);
+    await state.retry();
+    state.stop();
+    assert.equal(state.refused.value, null);
+    assert.equal(state.unavailable.value, false);
+    assert.equal(state.run.value.status, 'failed');
+});
+
+test('a refused retry shows why, with Reload in place of Try again', async () => {
+    const failedRun = run({ status: 'failed', links: { retry: '/r' } });
+    const html = await render(DocketProgress, { run: failedRun, refused: 'session_changed' });
+    assert.match(html, /<p role="alert" data-docket-refused data-code="session_changed">You&#39;re signed in as someone else in another tab, so this wasn&#39;t retried\. Reload the page to continue\.<\/p>/);
+    assert.match(html, /<button type="button" data-docket-reload>Reload<\/button>/);
+    assert.doesNotMatch(html, /data-docket-retry/);
+    assert.match(await render(DocketProgress, { run: failedRun }), /data-docket-retry/);
+});
+
 test('useDocketRuns reads the list through the request option', async () => {
     const list = { schema_version: 1, runs: [], active: false, empty: 'Nothing running', poll_after_ms: 60000, generated_at: new Date().toISOString() };
     const { calls, request } = recording([list]);

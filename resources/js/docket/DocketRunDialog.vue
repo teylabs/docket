@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import ExternalLinkIcon from './ExternalLinkIcon.vue';
-import { checklistItems, finished, freshDownloadLink, submitDownload, succeeded, type DocketMode, type DocketRequest, type DocketRun } from './run';
+import { REFUSAL_TEXT, checklistItems, finished, freshDownloadLink, reloadPage, submitDownload, succeeded, type DocketMode, type DocketRequest, type DocketRun } from './run';
 import { useDocketRun } from './useDocketRun';
 
 /**
@@ -13,19 +13,20 @@ import { useDocketRun } from './useDocketRun';
  *   settled) and `finished`; pass them to your checklist component. The `actions` slot gets `run`, `enabled`, `download`
  *   and `retry`; by default Download and View appear once the run succeeded with an output.
  * - Failed: only the failed step (its reason left out of the item), one alert with the server's reason (`failure.reason`), and
- *   Retry when the viewer may retry. No download.
+ *   Retry when the viewer may retry. No download. A retry refused because the page was drawn for another person or workspace
+ *   shows why, with Reload in place of Retry (`refused` and `reload` in the `actions` slot).
  */
 const props = withDefaults(defineProps<{
     run: DocketRun | null;
     mode?: DocketMode;
     download?: (url: string) => void;
-    labels?: Partial<Record<'download' | 'view' | 'retry' | 'expired', string>>;
+    labels?: Partial<Record<'download' | 'view' | 'retry' | 'expired' | 'session_changed' | 'workspace_changed' | 'reload', string>>;
     /** Makes the component's HTTP calls through the app's own client; `fetch` when unset. */
     request?: DocketRequest;
 }>(), { request: undefined, mode: 'streamed', download: undefined, labels: () => ({}) });
 
-const { run, unavailable, retry } = useDocketRun(() => props.run, { mode: props.mode, request: props.request });
-const text = computed(() => ({ download: 'Download', view: 'View', retry: 'Try again', expired: 'This file is no longer available.', ...props.labels }));
+const { run, unavailable, refused, retry } = useDocketRun(() => props.run, { mode: props.mode, request: props.request });
+const text = computed(() => ({ download: 'Download', view: 'View', retry: 'Try again', expired: 'This file is no longer available.', ...REFUSAL_TEXT, ...props.labels }));
 const expired = ref(false);
 const failed = computed(() => run.value?.status === 'failed' && finished(run.value));
 const items = computed(() => {
@@ -54,8 +55,10 @@ async function startDownload(): Promise<void> {
             </ol>
         </slot>
         <p v-if="failed" role="alert" data-docket-failure>{{ reason }}</p>
-        <slot name="actions" :run="run" :enabled="succeeded(run)" :failed="failed" :download="startDownload" :retry="retry">
-            <button v-if="failed && run?.links.retry" type="button" data-docket-retry @click="retry">{{ text.retry }}</button>
+        <p v-if="refused" role="alert" data-docket-refused :data-code="refused">{{ text[refused] }}</p>
+        <slot name="actions" :run="run" :enabled="succeeded(run)" :failed="failed" :download="startDownload" :retry="retry" :refused="refused" :reload="reloadPage">
+            <button v-if="refused" type="button" data-docket-reload @click="reloadPage">{{ text.reload }}</button>
+            <button v-else-if="failed && run?.links.retry" type="button" data-docket-retry @click="retry">{{ text.retry }}</button>
             <div v-else-if="succeeded(run) && run?.output" data-docket-output>
                 <button type="button" data-docket-download @click="startDownload">{{ text.download }}</button>
                 <a v-if="run.links.view" :href="run.links.view" target="_blank" rel="noopener" data-docket-view>{{ text.view }}<ExternalLinkIcon /></a>

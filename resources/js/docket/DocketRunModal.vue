@@ -28,7 +28,7 @@ const open = defineModel<boolean>('open', { default: true });
 const emit = defineEmits<{ finished: [run: DocketRun] }>();
 
 const dialog = ref<HTMLDialogElement | null>(null);
-const { run, unavailable, retry } = useDocketRun(() => props.run as DocketRun | null | undefined, { mode: props.mode, request: props.request });
+const { run, unavailable, refused, retry } = useDocketRun(() => props.run as DocketRun | null | undefined, { mode: props.mode, request: props.request });
 const expired = ref(false);
 const text = { download: 'Download', view: 'View', close: 'Close', expired: 'This file is no longer available.', ...props.labels };
 
@@ -53,7 +53,7 @@ onMounted(() => open.value && dialog.value?.showModal());
 <template>
     <dialog ref="dialog" data-docket-modal aria-labelledby="docket-modal-title" @close="open = false">
         <h2 id="docket-modal-title" data-docket-modal-title>{{ title }}</h2>
-        <DocketProgress :run="run" :steps="steps" :unavailable="unavailable" :variant="variant" @retry="retry">
+        <DocketProgress :run="run" :steps="steps" :unavailable="unavailable" :refused="refused" :variant="variant" @retry="retry">
             <template #final="slotProps"><slot name="final" v-bind="slotProps" :retry="retry" /></template>
             <template v-if="variant === 'stepper' && $slots.steps" #steps="slotProps"><slot name="steps" v-bind="slotProps" :download="startDownload" :retry="retry" /></template>
             <template v-if="variant === 'stepper'" #actions="{ enabled }">

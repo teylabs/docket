@@ -1,11 +1,13 @@
 import { getCurrentInstance, onBeforeUnmount, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue';
-import { finished, isTicket, newer, nextDelay, openStream, pageRequest, type DocketMode, type DocketRequest, type DocketRun } from './run';
+import { finished, isTicket, newer, nextDelay, openStream, pageRefusal, pageRequest, type DocketMode, type DocketRefusal, type DocketRequest, type DocketRun } from './run';
 
 export type DocketRunState = {
     /** The live snapshot (or the ticket until the first poll answers). */
     run: Readonly<import('vue').ShallowRef<DocketRun | null>>;
     /** Set when the run can no longer be read (gone, expired, forbidden) or the network keeps failing. */
     unavailable: Readonly<import('vue').Ref<boolean>>;
+    /** Set when the last retry was refused because the page was drawn for another person or workspace; reload the page. */
+    refused: Readonly<import('vue').Ref<DocketRefusal | null>>;
     /** Follow another ticket or snapshot, e.g. the one a POST returned. */
     follow: (run: DocketRun | null) => void;
     /** Retry a failed, partial or cancelled run through its retry link and follow the new run. */
@@ -33,6 +35,7 @@ export function useDocketRun(source: MaybeRefOrGetter<DocketRun | null | undefin
     const request = options.request ?? pageRequest(() => (globals as { $page?: unknown } | undefined)?.$page);
     const run = shallowRef<DocketRun | null>(null);
     const unavailable = ref(false);
+    const refused = ref<DocketRefusal | null>(null);
     let timer: ReturnType<typeof setTimeout> | null = null;
     let generation = 0;
     let failures = 0;
@@ -113,8 +116,10 @@ export function useDocketRun(source: MaybeRefOrGetter<DocketRun | null | undefin
     async function retry(): Promise<void> {
         const link = run.value?.links.retry;
         if (!link) return;
+        refused.value = null;
         const response = await request('POST', link);
         if (!response.ok) {
+            refused.value = await pageRefusal(response);
             unavailable.value = response.status !== 409;
             return;
         }
@@ -126,5 +131,5 @@ export function useDocketRun(source: MaybeRefOrGetter<DocketRun | null | undefin
     }, { immediate: true });
     onBeforeUnmount(stop);
 
-    return { run, unavailable, follow, retry, stop };
+    return { run, unavailable, refused, follow, retry, stop };
 }

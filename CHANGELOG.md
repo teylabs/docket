@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.6] - 2026-12-24
+
+## A refused retry says why
+
+When a stale tab's retry is refused because the session moved to another person or workspace, the run dialog now says so and offers Reload. Nothing else changes, and the JSON contract is the same.
+
+Features affected: the published run UI's retry in apps with a stale-page check (tey/kit 0.186.1 or later, or a Bakery app's page session).
+
+### Fixed
+
+- A retry refused because its page was drawn for another person or workspace (a 409 with the code `session_changed` or `workspace_changed`, from tey/kit's stale-page check or a Bakery app's page-session check) now says so. `<DocketRunDialog>`, `<DocketRunModal>` and `<DocketProgress>` show why and offer Reload in place of Try again, and `useDocketRun()` exposes the refusal as `refused`. Before, the refusal worked but nothing appeared. Docket's own 409 for a run that can't be retried still shows nothing. Republish the published JavaScript to pick this up.
+
 ## [0.11.5] - 2026-12-24
 
 ## A retry carries the kit's page headers

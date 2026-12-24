@@ -164,6 +164,34 @@ export function pageHeaders(page: unknown): Record<string, string> {
     return headers;
 }
 
+/** Why a write was refused because the page was drawn for another person (`session_changed`) or workspace (`workspace_changed`). */
+export type DocketRefusal = 'session_changed' | 'workspace_changed';
+
+/** What the run UI says when a retry is refused for a stale page, keyed by refusal; `reload` labels the button that reloads the page. */
+export const REFUSAL_TEXT: Record<DocketRefusal | 'reload', string> = {
+    session_changed: "You're signed in as someone else in another tab, so this wasn't retried. Reload the page to continue.",
+    workspace_changed: "You opened another workspace in another tab, so this wasn't retried. Reload the page, check the workspace, then try again.",
+    reload: 'Reload',
+};
+
+/**
+ * The refusal a 409 carries when a tey/kit (or Bakery) server turned a write away for a stale page: its JSON `code`. Null for any
+ * other answer, including Docket's own 409 for a run that can't be retried, which has no code.
+ */
+export async function pageRefusal(response: DocketResponse): Promise<DocketRefusal | null> {
+    if (response.status !== 409) return null;
+    try {
+        const code = ((await response.json()) as { code?: unknown } | null)?.code;
+
+        return code === 'session_changed' || code === 'workspace_changed' ? code : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Reloads the page in full, so it is drawn again for the session's person and workspace. */
+export const reloadPage = (): void => window.location.reload();
+
 /** `fetchRequest` that also sends the page headers of the page `page()` returns now on a POST. */
 export const pageRequest = (page: () => unknown): DocketRequest => (method, url) => send(method, url, method === 'POST' ? pageHeaders(page()) : {});
 

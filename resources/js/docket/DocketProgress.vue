@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { checklistItems, currentStepLabel, finished, percent, stepList, succeeded, type DocketRun, type DocketVariant } from './run';
+import { REFUSAL_TEXT, checklistItems, currentStepLabel, finished, percent, reloadPage, stepList, succeeded, type DocketRefusal, type DocketRun, type DocketVariant } from './run';
 
 /**
  * A run's progress, in one of three variants. `bar` (the default): the step, a determinate bar when the total is known
@@ -16,19 +16,21 @@ const props = withDefaults(defineProps<{
     /** Labels for the run's step keys; an unlisted step shows as written. */
     steps?: Record<string, string>;
     unavailable?: boolean;
-    labels?: Partial<Record<'queued' | 'running' | 'succeeded' | 'partial' | 'failed' | 'cancelled' | 'unavailable' | 'retry', string>>;
+    /** A retry refused for a stale page (`useDocketRun`'s `refused`): says why and offers Reload in place of Retry. */
+    refused?: DocketRefusal | null;
+    labels?: Partial<Record<'queued' | 'running' | 'succeeded' | 'partial' | 'failed' | 'cancelled' | 'unavailable' | 'retry' | 'session_changed' | 'workspace_changed' | 'reload', string>>;
     variant?: DocketVariant;
     /** Text for failure codes on a failed step; an unlisted code shows the server's reason, else a generic message, never the code. */
     failures?: Record<string, string>;
     /** Show the built-in Retry button once the run finishes unsuccessfully. Defaults to on for `bar` and `minimal`, off for `stepper` (the host owns its actions). */
     retry?: boolean;
-}>(), { steps: () => ({}), unavailable: false, labels: () => ({}), variant: 'bar', failures: () => ({}), retry: undefined });
+}>(), { steps: () => ({}), unavailable: false, refused: null, labels: () => ({}), variant: 'bar', failures: () => ({}), retry: undefined });
 const emit = defineEmits<{ retry: [] }>();
 
 const text = computed(() => ({
     queued: 'Waiting to start…', running: 'Working…', succeeded: 'Done', partial: 'Finished with some problems',
     failed: 'Something went wrong', cancelled: 'Cancelled', unavailable: 'Progress is no longer available', retry: 'Try again',
-    ...props.labels,
+    ...REFUSAL_TEXT, ...props.labels,
 }));
 const value = computed(() => percent(props.run));
 const step = computed(() => currentStepLabel(props.run, props.steps));
@@ -83,7 +85,11 @@ const counts = computed(() => props.run?.counts);
             </p>
         </template>
         <slot v-if="over" name="final" :run="run" :status="status">
-            <button v-if="showRetry && run?.links.retry && status !== 'succeeded'" type="button" data-docket-retry @click="emit('retry')">{{ text.retry }}</button>
+            <template v-if="refused">
+                <p role="alert" data-docket-refused :data-code="refused">{{ text[refused] }}</p>
+                <button type="button" data-docket-reload @click="reloadPage">{{ text.reload }}</button>
+            </template>
+            <button v-else-if="showRetry && run?.links.retry && status !== 'succeeded'" type="button" data-docket-retry @click="emit('retry')">{{ text.retry }}</button>
         </slot>
     </div>
 </template>
