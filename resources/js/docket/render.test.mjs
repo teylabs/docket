@@ -298,6 +298,38 @@ test('useDocketRun polls and retries through the request option, never fetch', a
     }
 });
 
+test('a retry by default sends the kit page headers of the Inertia page shown now, and a poll sends none', async () => {
+    const realFetch = globalThis.fetch;
+    const sent = [];
+    const failed = run({ revision: 4, status: 'failed', links: { poll: '/docket/runs/t', retry: '/docket/runs/t/retry' } });
+    const answers = [failed, run({ id: 'r2', status: 'failed', links: { retry: '/docket/runs/t2/retry' } }), run({ id: 'r3', status: 'succeeded', links: {} })];
+    globalThis.fetch = async (url, init) => {
+        sent.push([init.method, url, init.headers]);
+        return { ok: true, status: 200, headers: { get: () => null }, json: async () => answers.shift() };
+    };
+    try {
+        let current = { props: { kitSession: { user: 7, workspace: 3 } } };
+        let state;
+        const app = createSSRApp({ setup() { state = useDocketRun(run({ links: { poll: '/docket/runs/t' } })); return () => h('div'); } });
+        // As Inertia's plugin does: `$page` is a getter for the page shown now.
+        Object.defineProperty(app.config.globalProperties, '$page', { get: () => current });
+        await renderToString(app);
+        await settle();
+        await state.retry();
+        current = { props: { kitSession: { user: 8, workspace: null } } };
+        await state.retry();
+        state.stop();
+        const kit = headers => Object.fromEntries(Object.entries(headers).filter(([name]) => name.startsWith('X-Kit-')));
+        assert.deepEqual(sent.map(([method, url, headers]) => [method, url, kit(headers)]), [
+            ['GET', '/docket/runs/t', {}],
+            ['POST', '/docket/runs/t/retry', { 'X-Kit-Page-User': '7', 'X-Kit-Page-Workspace': '3' }],
+            ['POST', '/docket/runs/t2/retry', { 'X-Kit-Page-User': '8' }],
+        ]);
+    } finally {
+        globalThis.fetch = realFetch;
+    }
+});
+
 test('useDocketRuns reads the list through the request option', async () => {
     const list = { schema_version: 1, runs: [], active: false, empty: 'Nothing running', poll_after_ms: 60000, generated_at: new Date().toISOString() };
     const { calls, request } = recording([list]);

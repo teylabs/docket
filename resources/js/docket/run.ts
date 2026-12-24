@@ -146,9 +146,32 @@ function xsrfToken(): string | null {
     return match ? decodeURIComponent(match[1]) : null;
 }
 
+/** An id as a header carries it: a number or a non-empty string, else null. */
+const pageId = (id: unknown): string | null => (typeof id === 'number' || (typeof id === 'string' && id !== '') ? String(id) : null);
+
+/**
+ * `X-Kit-Page-User` and `X-Kit-Page-Workspace` from an Inertia page's `kitSession` prop, each left out when the page has none. A
+ * tey/kit server refuses a write whose page was drawn for another person or workspace than the session now has; other servers ignore them.
+ */
+export function pageHeaders(page: unknown): Record<string, string> {
+    const session = (page as { props?: { kitSession?: { user?: unknown; workspace?: unknown } } } | null | undefined)?.props?.kitSession;
+    const headers: Record<string, string> = {};
+    const user = pageId(session?.user);
+    const workspace = pageId(session?.workspace);
+    if (user !== null) headers['X-Kit-Page-User'] = user;
+    if (workspace !== null) headers['X-Kit-Page-Workspace'] = workspace;
+
+    return headers;
+}
+
+/** `fetchRequest` that also sends the page headers of the page `page()` returns now on a POST. */
+export const pageRequest = (page: () => unknown): DocketRequest => (method, url) => send(method, url, method === 'POST' ? pageHeaders(page()) : {});
+
 /** The default `DocketRequest`: `fetch` with the session cookie, asking for JSON, and the `XSRF-TOKEN` cookie as `X-XSRF-TOKEN` on a POST. */
-export const fetchRequest: DocketRequest = (method, url) => {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+export const fetchRequest: DocketRequest = (method, url) => send(method, url, {});
+
+function send(method: 'GET' | 'POST', url: string, extra: Record<string, string>): Promise<DocketResponse> {
+    const headers: Record<string, string> = { Accept: 'application/json', ...extra };
     const token = method === 'POST' ? xsrfToken() : null;
     if (token) headers['X-XSRF-TOKEN'] = token;
     // Each flagged word sits on its own short statement under its own marker, so an app formatter that rewraps a published copy cannot move it out of reach.
@@ -157,7 +180,7 @@ export const fetchRequest: DocketRequest = (method, url) => {
 
     // inertia.pure: package Docket's run and runs-list endpoints; an app that routes requests through its own client passes `request`
     return fetch(url, { method, headers, credentials: 'same-origin' });
-};
+}
 
 /**
  * The download link to use now. Signed links expire, and a finished run is no longer polled, so read the run once more for a

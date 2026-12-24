@@ -1,5 +1,5 @@
-import { onBeforeUnmount, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue';
-import { fetchRequest, finished, isTicket, newer, nextDelay, openStream, type DocketMode, type DocketRequest, type DocketRun } from './run';
+import { getCurrentInstance, onBeforeUnmount, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue';
+import { finished, isTicket, newer, nextDelay, openStream, pageRequest, type DocketMode, type DocketRequest, type DocketRun } from './run';
 
 export type DocketRunState = {
     /** The live snapshot (or the ticket until the first poll answers). */
@@ -28,7 +28,9 @@ export type DocketRunOptions = {
  */
 export function useDocketRun(source: MaybeRefOrGetter<DocketRun | null | undefined> = null, options: DocketRunOptions = {}): DocketRunState {
     const mode = options.mode ?? 'polling';
-    const request = options.request ?? fetchRequest;
+    // Inertia's `$page` is the page shown now, so a retry sends that page's kit headers (none outside Inertia).
+    const globals = getCurrentInstance()?.appContext.config.globalProperties;
+    const request = options.request ?? pageRequest(() => (globals as { $page?: unknown } | undefined)?.$page);
     const run = shallowRef<DocketRun | null>(null);
     const unavailable = ref(false);
     let timer: ReturnType<typeof setTimeout> | null = null;

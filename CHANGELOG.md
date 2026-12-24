@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A retry from the run dialog now sends tey/kit's page headers, `X-Kit-Page-User` and `X-Kit-Page-Workspace`, read from the Inertia page's `kitSession` prop when it is sent. Before, Docket's own `fetch` sent neither, so the kit's stale-page check (kit 0.186.1) let a retry from a tab drawn for another person or workspace through. Polls send none, as the kit's own GETs don't, and a page without `kitSession` sends none. An app that passes its own `request` adds them with the new `pageHeaders(page)`. Republish the published JavaScript to pick this up.
+
 ## [0.11.4] - 2026-12-22
 
 ## A queued run settles after its handler leaves the tenant
