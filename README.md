@@ -385,12 +385,12 @@ Warn-only signals for loops that aren't exact repeats (many continuations withou
 ### Dockets Never Hang
 
 - A parent waits only for its own non-detached children, never for linked runs.
-- A child that dies silently (a killed worker, a lost job) is failed as `run.stalled` once `staleAfter` passes, by `docket:prune --stale`, so its parent finishes.
+- A child that dies silently (a killed worker, a lost job) is failed as `run.stalled` once `staleAfter` passes, so its parent finishes. Reading the parent (its poll routes, `Docket::find()`) checks its children, at most once a minute; `docket:prune` catches the rest.
 - The depth cap fails fast with `run.depth_exceeded` instead of creating more runs.
 - An exact repeat of work, by continuation or recursion, fails fast with `run.loop_detected`.
 - Linked and detached runs never hold anything open.
 
-Schedule `docket:prune --stale` every minute so lost children do not leave parents waiting. Run `docket:prune --expired` daily for retention cleanup (see [Retention](#retention) and [Before Production](#before-production)).
+Schedule `docket:prune` weekly as a backstop for runs nobody reads (see [Retention](#retention) and [Before Production](#before-production)).
 
 ### Tickets in a Tree
 
@@ -1342,17 +1342,16 @@ A ticket holds only the run's id, its read token, name, status, revision, poll i
 
 A run and its items are deleted when they expire: `docket.ttl` after the run finishes, or at the time you set with `expiresAt()`. An unfinished run is never deleted; `staleAfter()` takes care of runs that stop reporting.
 
-Schedule stale-run checks every minute and expired-run deletion daily:
+Schedule `docket:prune` weekly:
 
 ```php
 // routes/console.php
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('docket:prune --stale')->everyMinute();
-Schedule::command('docket:prune --expired')->daily();
+Schedule::command('docket:prune')->weekly();
 ```
 
-`--stale` only fails stale runs; `--expired` only deletes expired finished runs. Frequent stale-run checks let waiting parents finish promptly. Reading a run also checks it: its poll routes and `Docket::find()` fail a run past its interval, so an app that sleeps between requests and runs `docket:prune` only hourly still answers a dead run as failed when someone looks. A parent waiting on a lost child still needs the scheduled sweep. Daily expiry cleanup avoids scanning finished runs and invoking file-cleanup listeners every minute. With neither option, or with both, `docket:prune` does both jobs, failing stale runs before deleting expired ones.
+It fails stale runs, then deletes expired ones. Don't schedule it every minute: reading a run already checks it, so the sweep is only a backstop, and a per-minute task keeps an app that sleeps between requests (and its database) awake. Its poll routes and `Docket::find()` fail a run past its stale interval, and reading a parent that waits on children checks those children too, at most once a minute, so a lost child fails and its parent finishes when someone looks. The weekly sweep fails runs nobody reads and deletes expired runs, which may outlive `docket.ttl` by up to a week. If a parent's `then()`, `catch()` or `finally()` must run soon after a lost child even when nobody reads the parent, schedule `docket:prune --stale` as often as that needs (hourly, say); `--stale` only fails stale runs and `--expired` only deletes expired ones.
 
 Docket stores references, never content: ids, paths and codes your app resolves. Deleting the files those references point to is your app's job: listen for `RunExpiring`, which `docket:prune` fires before it deletes a run.
 
@@ -1410,8 +1409,7 @@ The fake records what the job reported. It doesn't prove queueing, final status,
 
 | Check | Why |
 | --- | --- |
-| Schedule `docket:prune --stale` every minute, on a host that runs even when queue workers scale to zero | Fail stale runs promptly so waiting parents can finish. |
-| Schedule `docket:prune --expired` daily | Delete expired runs without scanning finished runs and invoking cleanup listeners every minute. See [Retention](#retention). |
+| Schedule `docket:prune` weekly, not every minute | Fail stale runs nobody reads and delete expired runs, without keeping a sleeping app awake. See [Retention](#retention). |
 | Use a background queue driver, not `sync` | With `sync`, `dispatch()` runs the work before it returns, so there is no early response. |
 | Set `docket.ttl` for your data | Runs, items and logs stay until they expire. |
 | Register a `Run` policy | The default policy hides scheduled runs and anything not started by the viewer. |

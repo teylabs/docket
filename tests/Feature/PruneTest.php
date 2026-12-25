@@ -89,6 +89,22 @@ it('fails a lost child and completes its waiting parent through normal roll up',
         ->and($root->children()->sole()->error['code'])->toBe('run.stalled');
 });
 
+it('fails a lost child when its waiting parent is read, checking the children at most once a minute', function () {
+    freezeTime();
+    config(['queue.default' => 'database']);
+    Queue::fake();
+    $root = Docket::run('parent', static function () {
+        Docket::job(static fn () => null)->staleAfter(10)->dispatch();
+    })->run();
+    travel(5)->seconds();
+    expect(Docket::find($root->token)?->finished())->toBeFalse();
+    travel(10)->seconds(); // The child is past its interval, but the parent's children were checked 10 seconds ago.
+    expect(Docket::find($root->token)?->finished())->toBeFalse();
+    travel(50)->seconds();
+    expect(Docket::find($root->token)?->partial())->toBeTrue()
+        ->and($root->children()->sole()->error['code'])->toBe('run.stalled');
+});
+
 it('runs catch and finally for stale work and uses the configured default deadline', function () {
     freezeTime();
     config(['queue.default' => 'database', 'docket.stale_after' => 5]);

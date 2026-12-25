@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.11.7] - 2026-12-25
+
+## Prune weekly, not every minute
+
+Docket's docs no longer tell apps to run `docket:prune --stale` every minute, which kept apps that sleep between requests awake. Reading a waiting parent now fails its lost children, so a weekly `docket:prune` is enough. Nothing else changes, and the JSON contract is the same.
+
+Features affected: `docket:prune` scheduling, and reading a parent that waits on children.
+
+### Changed
+
+- The documented schedule is now `Schedule::command('docket:prune')->weekly()`, in place of `docket:prune --stale` every minute and `--expired` daily. Move an existing every-minute schedule to weekly.
+
+### Fixed
+
+- Reading a parent that waits on children (its poll routes, `Docket::find()`, `docket:watch`) now checks its unfinished children, at most once a minute per parent, and fails any past its stale interval as `run.stalled`, so the parent finishes. Before, only a scheduled `docket:prune --stale` failed a lost child, which is why the docs asked for it every minute.
+
 ## [0.11.6] - 2026-12-24
 
 ## A refused retry says why

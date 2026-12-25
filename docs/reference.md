@@ -316,11 +316,10 @@ Implemented for 0.2 (#39):
 // routes/console.php
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('docket:prune --stale')->everyMinute();
-Schedule::command('docket:prune --expired')->daily();
+Schedule::command('docket:prune')->weekly();
 ```
 
-Check stale runs every minute so lost children do not leave parents waiting. Delete expired runs daily to avoid scanning finished runs and invoking `RunExpiring` cleanup listeners every minute.
+Prune weekly, never every minute. Reading a run fails it once stale, and reading a waiting parent checks its unfinished children at most once a minute (0.11.7), so the sweep is a backstop for runs nobody reads. Schedule `--stale` more often only when a parent's callbacks must run soon after a lost child that nobody looks at.
 
 ### Authorization
 
