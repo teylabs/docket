@@ -86,6 +86,14 @@ class DocketServiceProvider extends ServiceProvider
                 ->mapWithKeys(fn (string $file) => [$vue.'/'.$file => resource_path('js/docket/'.$file)])
                 ->all(), 'docket-vue');
 
+            // The composables and helpers only, for an app that draws its own run UI (a kit or Bakery recipe): no components, and the
+            // component-free barrel as `@/docket`'s index.
+            $this->publishes(collect(scandir($vue) ?: [])
+                ->filter(fn (string $file) => str_ends_with($file, '.ts') && $file !== 'index.ts')
+                ->mapWithKeys(fn (string $file) => [$vue.'/'.$file => resource_path('js/docket/'.$file)])
+                ->put(__DIR__.'/../stubs/docket-js-index.ts', resource_path('js/docket/index.ts'))
+                ->all(), 'docket-js');
+
             $this->publishes([
                 __DIR__.'/../resources/views' => resource_path('views/vendor/docket'),
             ], 'docket-views');

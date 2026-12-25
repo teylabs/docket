@@ -74,11 +74,24 @@ it('preserves unspecified route defaults and replaces middleware lists', functio
 it('publishes the Vue components under docket-vue to the README\'s @/docket folder, without the kit-drawn set', function () {
     $vue = DocketServiceProvider::pathsToPublish(DocketServiceProvider::class, 'docket-vue');
 
-    foreach (['index.ts', 'run.ts', 'runs.ts', 'useDocketRun.ts', 'useDocketRuns.ts', 'DocketProgress.vue', 'DocketRunModal.vue', 'DocketRunDialog.vue', 'DocketRunsWidget.vue', 'DocketTree.vue', 'useDocketChildren.ts', 'ExternalLinkIcon.vue'] as $file) {
+    foreach (['index.ts', 'headless.ts', 'run.ts', 'runs.ts', 'useDocketRun.ts', 'useDocketRuns.ts', 'DocketProgress.vue', 'DocketRunModal.vue', 'DocketRunDialog.vue', 'DocketRunsWidget.vue', 'DocketTree.vue', 'useDocketChildren.ts', 'ExternalLinkIcon.vue'] as $file) {
         expect($vue)->toContain(resource_path('js/docket/'.$file));
     }
     foreach ($vue as $source => $target) {
         expect($source)->toBeFile()->and(dirname($target))->toBe(resource_path('js/docket'));
+    }
+});
+
+it('publishes only the composables and helpers under docket-js, with the component-free barrel as the index', function () {
+    $js = DocketServiceProvider::pathsToPublish(DocketServiceProvider::class, 'docket-js');
+    $vue = __DIR__.'/../../resources/js/docket';
+
+    expect(array_map(basename(...), array_values($js)))->toEqualCanonicalizing(['index.ts', 'headless.ts', 'run.ts', 'runs.ts', 'useDocketRun.ts', 'useDocketRuns.ts', 'useDocketChildren.ts'])
+        ->and(file_get_contents((string) array_search(resource_path('js/docket/index.ts'), $js, true)))->toContain("export * from './headless';")
+        // docket-vue still installs the full index, with the components.
+        ->and(realpath((string) array_search(resource_path('js/docket/index.ts'), DocketServiceProvider::pathsToPublish(DocketServiceProvider::class, 'docket-vue'), true)))->toBe(realpath($vue.'/index.ts'));
+    foreach (array_keys($js) as $source) {
+        expect(file_get_contents($source))->not->toContain('.vue');
     }
 });
 

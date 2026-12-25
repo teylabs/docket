@@ -1026,7 +1026,7 @@ Every surface reads the same snapshot.
 
 ### Vue and Inertia
 
-**On tey/kit?** Draw the run UI with a kit recipe that imports Docket's composables and helpers from `@/docket` (published with `--tag=docket-vue`). The kit-drawn set that `--tag=docket-kit` published was removed in 0.11; a copy an app already published keeps working until the app replaces it.
+**On tey/kit, or drawing your own run UI?** Draw it with a kit or Bakery recipe that imports Docket's composables and helpers from `@/docket`, and publish only those with `--tag=docket-js` (from 0.11.8). That tag writes the TypeScript files and an `index.ts` without the components, so your app holds no copy of Docket's unstyled components. If you published `--tag=docket-vue` before, delete `resources/js/docket/*.vue` and republish with `php artisan vendor:publish --tag=docket-js --force`. The kit-drawn set that `--tag=docket-kit` published was removed in 0.11; a copy an app already published keeps working until the app replaces it.
 
 Publish the components into your app, then import them from `@/docket`:
 

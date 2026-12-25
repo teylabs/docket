@@ -442,3 +442,11 @@ test('the tree draws the root\'s bar and no children list before the children pa
     assert.match(html, /<progress data-docket-bar max="100" value="57"/);
     assert.doesNotMatch(html, /data-docket-tree-children/);
 });
+
+test('the component-free barrel loads without the components and exports the composables', async () => {
+    const headless = await import('./headless.ts');
+    for (const name of ['useDocketRun', 'useDocketRuns', 'useDocketChildren', 'childState', 'pageHeaders', 'pageRefusal', 'REFUSAL_TEXT', 'fetchRequest', 'runsUrl', 'finished']) {
+        assert.equal(typeof headless[name] === 'undefined', false, name);
+    }
+    assert.equal(Object.keys(headless).some(name => /^Docket[A-Z]/.test(name)), false);
+});

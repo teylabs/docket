@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.8] - 2026-12-25
+
+## Publish the composables without the components
+
+An app that draws its own run UI can now publish only Docket's composables and helpers, so it no longer holds copies of Docket's unstyled components. Nothing else changes, and the JSON contract is the same.
+
+Features affected: publishing the JavaScript (`vendor:publish`).
+
+### Added
+
+- `php artisan vendor:publish --tag=docket-js` publishes Docket's composables and helpers (`useDocketRun`, `useDocketRuns`, `useDocketChildren`, `run.ts`, `runs.ts`) to `resources/js/docket` with an `index.ts` that exports them without the components, so `import { useDocketRun } from '@/docket'` works with no `.vue` files present. It's for apps whose run UI comes from a kit or Bakery recipe. `--tag=docket-vue` is unchanged and still publishes the components. Switching: delete `resources/js/docket/*.vue`, then publish `docket-js` with `--force`.
+
 ## [0.11.7] - 2026-12-25
 
 ## Prune weekly, not every minute
