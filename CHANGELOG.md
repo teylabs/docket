@@ -4,9 +4,9 @@
 
 ## Prune weekly, not every minute
 
-Docket's docs no longer tell apps to run `docket:prune --stale` every minute, which kept apps that sleep between requests awake. Reading a waiting parent now fails its lost children, so a weekly `docket:prune` is enough. Nothing else changes, and the JSON contract is the same.
+Docket's docs no longer tell apps to run `docket:prune --stale` every minute, which kept apps that sleep between requests awake. Reading a waiting parent now fails its lost children, so a weekly `docket:prune` is enough. A retry also sends tey/kit 0.187's page headers. The JSON contract is the same.
 
-Features affected: `docket:prune` scheduling, and reading a parent that waits on children.
+Features affected: `docket:prune` scheduling, reading a parent that waits on children, and the published run UI's retry.
 
 ### Changed
 
@@ -15,6 +15,7 @@ Features affected: `docket:prune` scheduling, and reading a parent that waits on
 ### Fixed
 
 - Reading a parent that waits on children (its poll routes, `Docket::find()`, `docket:watch`) now checks its unfinished children, at most once a minute per parent, and fails any past its stale interval as `run.stalled`, so the parent finishes. Before, only a scheduled `docket:prune --stale` failed a lost child, which is why the docs asked for it every minute.
+- A retry reads the page's ids from tey/kit 0.187's `pageSession` prop (falling back to `kitSession`) and sends them as `X-Page-User` and `X-Page-Workspace`, the names kit 0.187 sends and Bakery apps check, as well as the old `X-Kit-Page-*` names kit 0.186 reads. Before, it read only `kitSession` and sent only `X-Kit-Page-*`, so its stale-tab guard would stop once the kit drops those names. Republish the published JavaScript to pick this up.
 
 ## [0.11.6] - 2026-12-24
 

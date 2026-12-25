@@ -149,17 +149,22 @@ function xsrfToken(): string | null {
 /** An id as a header carries it: a number or a non-empty string, else null. */
 const pageId = (id: unknown): string | null => (typeof id === 'number' || (typeof id === 'string' && id !== '') ? String(id) : null);
 
+type PageIds = { user?: unknown; workspace?: unknown };
+
 /**
- * `X-Kit-Page-User` and `X-Kit-Page-Workspace` from an Inertia page's `kitSession` prop, each left out when the page has none. A
- * tey/kit server refuses a write whose page was drawn for another person or workspace than the session now has; other servers ignore them.
+ * `X-Page-User` and `X-Page-Workspace` from an Inertia page's `pageSession` prop (tey/kit 0.187+ and Bakery apps), or its older
+ * `kitSession` prop, each left out when the page has none. A server with a stale-page check refuses a write whose page was drawn for
+ * another person or workspace than the session now has; other servers ignore them. The same ids also go as `X-Kit-Page-User` and
+ * `X-Kit-Page-Workspace`, the names tey/kit 0.186 reads.
  */
 export function pageHeaders(page: unknown): Record<string, string> {
-    const session = (page as { props?: { kitSession?: { user?: unknown; workspace?: unknown } } } | null | undefined)?.props?.kitSession;
+    const props = (page as { props?: { pageSession?: PageIds; kitSession?: PageIds } } | null | undefined)?.props;
+    const session = props?.pageSession ?? props?.kitSession;
     const headers: Record<string, string> = {};
     const user = pageId(session?.user);
     const workspace = pageId(session?.workspace);
-    if (user !== null) headers['X-Kit-Page-User'] = user;
-    if (workspace !== null) headers['X-Kit-Page-Workspace'] = workspace;
+    if (user !== null) headers['X-Page-User'] = headers['X-Kit-Page-User'] = user;
+    if (workspace !== null) headers['X-Page-Workspace'] = headers['X-Kit-Page-Workspace'] = workspace;
 
     return headers;
 }

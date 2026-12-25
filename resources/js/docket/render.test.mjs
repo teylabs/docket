@@ -308,7 +308,8 @@ test('a retry by default sends the kit page headers of the Inertia page shown no
         return { ok: true, status: 200, headers: { get: () => null }, json: async () => answers.shift() };
     };
     try {
-        let current = { props: { kitSession: { user: 7, workspace: 3 } } };
+        // A kit 0.187 page shares both props; pageSession wins. A kit 0.186 page shares only kitSession.
+        let current = { props: { pageSession: { user: 7, workspace: 3, path: '/session' }, kitSession: { user: 1, workspace: 1 } } };
         let state;
         const app = createSSRApp({ setup() { state = useDocketRun(run({ links: { poll: '/docket/runs/t' } })); return () => h('div'); } });
         // As Inertia's plugin does: `$page` is a getter for the page shown now.
@@ -319,11 +320,11 @@ test('a retry by default sends the kit page headers of the Inertia page shown no
         current = { props: { kitSession: { user: 8, workspace: null } } };
         await state.retry();
         state.stop();
-        const kit = headers => Object.fromEntries(Object.entries(headers).filter(([name]) => name.startsWith('X-Kit-')));
+        const kit = headers => Object.fromEntries(Object.entries(headers).filter(([name]) => /^X-(Kit-)?Page-/.test(name)));
         assert.deepEqual(sent.map(([method, url, headers]) => [method, url, kit(headers)]), [
             ['GET', '/docket/runs/t', {}],
-            ['POST', '/docket/runs/t/retry', { 'X-Kit-Page-User': '7', 'X-Kit-Page-Workspace': '3' }],
-            ['POST', '/docket/runs/t2/retry', { 'X-Kit-Page-User': '8' }],
+            ['POST', '/docket/runs/t/retry', { 'X-Page-User': '7', 'X-Kit-Page-User': '7', 'X-Page-Workspace': '3', 'X-Kit-Page-Workspace': '3' }],
+            ['POST', '/docket/runs/t2/retry', { 'X-Page-User': '8', 'X-Kit-Page-User': '8' }],
         ]);
     } finally {
         globalThis.fetch = realFetch;
