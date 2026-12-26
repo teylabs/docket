@@ -113,8 +113,8 @@ jobs:
       - name: Install dependencies
         run: composer update --prefer-stable --prefer-dist --no-interaction
 
-      - name: Run the run-lookup and row-level security tests on PostgreSQL
+      - name: Run the run-lookup, row-level security and migration tests on PostgreSQL
         env:
           DOCKET_TEST_PGSQL_DATABASE: docket_test
           DOCKET_TEST_PGSQL_PASSWORD: postgres
-        run: vendor/bin/pest --ci tests/Feature/RunTest.php tests/Feature/QueueContextTest.php
+        run: vendor/bin/pest --ci tests/Feature/RunTest.php tests/Feature/QueueContextTest.php tests/Feature/PostgresMigrationTest.php

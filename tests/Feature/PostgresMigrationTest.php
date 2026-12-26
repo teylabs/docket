@@ -2,6 +2,7 @@
 
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tey\Docket\Database\Connection;
 
 it('creates the Docket primary key before every PostgreSQL self-reference', function (string $column) {
@@ -29,4 +30,10 @@ it('creates the Docket primary key before every PostgreSQL self-reference', func
     $foreign = array_search($sql, $statements, true);
     expect($foreign)->not->toBeFalse()
         ->and($primary)->toBeLessThan($foreign);
+})->with(['parent_run_id', 'root_run_id', 'retry_of_run_id', 'linked_from_run_id']);
+
+it('indexes every self-referencing foreign key on docket_runs', function (string $column) {
+    $schema = Schema::connection(app(Connection::class)->name());
+
+    expect($schema->hasIndex('docket_runs', [$column]))->toBeTrue();
 })->with(['parent_run_id', 'root_run_id', 'retry_of_run_id', 'linked_from_run_id']);

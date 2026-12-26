@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.10] - 2026-12-26
+
+## Index the run-tree columns
+
+A new migration indexes the four columns that point one run at another, so PostgreSQL no longer scans `docket_runs` to find a run's children, retries or links, or to clear them when a run is deleted. Publish the migrations and migrate to add them. Nothing else changes, and the JSON contract is the same.
+
+Features affected: the database migrations (`--tag=docket-migrations`).
+
+### Fixed
+
+- `docket_runs.parent_run_id`, `root_run_id`, `retry_of_run_id` and `linked_from_run_id` are foreign keys to `docket_runs` with no index of their own. MySQL indexes a foreign key itself, but PostgreSQL and SQLite don't, so reading a run's children and nulling the references when a parent run is pruned scanned the table, and tey/standards' `perf.defaults` reported the keys as unindexed. `2026_12_26_000000_index_docket_runs_tree_columns` adds `docket_runs_<column>_index` on each column that has no index yet, so it adds nothing on MySQL. On PostgreSQL the index builds block writes to `docket_runs` until they finish (about 4.5 s for 2 million runs), so an app with a large table should migrate at a quiet time.
+
 ## [0.11.9] - 2026-12-26
 
 ## Status actions no longer count as hand-rolled run tracking
