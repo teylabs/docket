@@ -73,12 +73,26 @@
         },
         {
           "kind": "php-class",
+          "extends": [
+            "Illuminate\\Database\\Eloquent\\Model"
+          ],
           "names": [
             "*JobStatus",
             "*JobProgress",
             "*JobRun",
             "*ImportLog",
-            "*ExportLog",
+            "*ExportLog"
+          ]
+        },
+        {
+          "kind": "php-class",
+          "implements": [
+            "Illuminate\\Contracts\\Queue\\ShouldQueue"
+          ],
+          "names": [
+            "*JobStatus",
+            "*JobProgress",
+            "*JobRun",
             "*TracksProgress"
           ]
         }

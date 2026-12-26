@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.9] - 2026-12-26
+
+## Status actions no longer count as hand-rolled run tracking
+
+The adoption inventory now reads hand-rolled run tracking only from a run model or a queued job, so an action that changes a record's status is no longer counted. Nothing else changes, and the JSON contract is the same.
+
+Features affected: `resources/adoption/surfaces.json` (`jobs.run-tracking`).
+
+### Fixed
+
+- `jobs.run-tracking`'s hand-rolled class signal matched any class named like `*JobStatus`, so an action such as `ChangeDispatchJobStatus`, which moves a record's status and tracks no run, counted as hand-rolled run tracking. The names now count only on an Eloquent model (`*JobStatus`, `*JobProgress`, `*JobRun`, `*ImportLog`, `*ExportLog`) or a queued job (`*JobStatus`, `*JobProgress`, `*JobRun`, `*TracksProgress`). The table and package signals are unchanged.
+
 ## [0.11.8] - 2026-12-25
 
 ## Publish the composables without the components

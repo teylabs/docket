@@ -93,3 +93,14 @@ it('follows the schema: unique ids, closed groups and signal kinds, known and us
     }
     expect(array_values(array_diff($facts, $applied)))->toBe([], 'every fact is used');
 });
+
+it('reads hand-rolled run tracking only from a run model or a queued job, never from a class name alone', function () {
+    $surface = collect(adoptionJson('surfaces.json')['surfaces'])->firstWhere('id', 'jobs.run-tracking');
+    $classes = array_values(array_filter($surface['handRolled'], fn (array $signal): bool => $signal['kind'] === 'php-class'));
+
+    // A status-changing action such as ChangeDispatchJobStatus matches *JobStatus but is neither, so it isn't run tracking.
+    expect($classes)->not->toBeEmpty();
+    foreach ($classes as $signal) {
+        expect(array_merge($signal['extends'] ?? [], $signal['implements'] ?? []))->not->toBeEmpty();
+    }
+});
