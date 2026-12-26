@@ -99,6 +99,8 @@ php artisan migrate
 # -> creates docket_runs, docket_items, docket_logs, docket_work and docket_fingerprints
 ```
 
+After upgrading Docket, run the same two commands to add any new migrations. Publishing copies only the migrations your app doesn't already have (it compares names without their dates), so it's safe to repeat. It reads only the top level of `database/migrations`, so keep Docket's copies there; copies moved into a subfolder or removed by `schema:dump --prune` are published again.
+
 Inline runs need no queue. Queued runs work with any queue driver that runs jobs in the background, including `database`. See [Before Production](#before-production) for the scheduled command Docket needs.
 
 ## In 30 Seconds

@@ -1,8 +1,11 @@
 <?php
 
 use Illuminate\Routing\RouteCollection;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
 use Tey\Docket\DocketServiceProvider;
 use Tey\Docket\Http\OutputSignature;
 use Tey\Docket\Http\RunContext;
@@ -12,6 +15,7 @@ use Tey\Docket\Tests\Fixtures\ReadOnlyRunPolicy;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\travel;
 
 it('boots the provider and merges the schema and snapshot config', function () {
     expect(app()->isBooted())->toBeTrue()
@@ -104,10 +108,58 @@ it('publishes the migration and configuration under their documented tags', func
     $migrations = DocketServiceProvider::pathsToPublish(DocketServiceProvider::class, 'docket-migrations');
     $configuration = DocketServiceProvider::pathsToPublish(DocketServiceProvider::class, 'docket-config');
 
-    expect($migrations)->toHaveCount(1)
-        ->and(array_values($migrations))->toBe([database_path('migrations')])
+    expect(array_values($migrations))->toBe(array_map(
+        fn (string $file) => database_path('migrations/'.basename($file)),
+        glob(__DIR__.'/../../database/migrations/*.php'),
+    ))
         ->and($configuration)->toHaveCount(1)
         ->and(array_values($configuration))->toBe([config_path('docket.php')]);
+});
+
+it('publishes each migration once however often an app publishes', function () {
+    // The publish registry is static, so a second boot in one process would add to the first boot's paths.
+    $registry = Closure::bind(function (?array $set = null): array {
+        $current = [ServiceProvider::$publishes, ServiceProvider::$publishGroups, ServiceProvider::$publishableMigrationPaths];
+        if ($set !== null) {
+            [ServiceProvider::$publishes, ServiceProvider::$publishGroups, ServiceProvider::$publishableMigrationPaths] = $set;
+        }
+
+        return $current;
+    }, null, ServiceProvider::class);
+    $saved = $registry();
+    $database = app()->databasePath();
+    $directory = sys_get_temp_dir().'/docket-publish-'.bin2hex(random_bytes(4));
+    mkdir($directory.'/migrations', 0755, true);
+    $source = __DIR__.'/../../database/migrations';
+    // One earlier copy re-dated by a past publish, one under Docket's own name, and an unrelated app migration.
+    copy($source.'/2026_10_13_000000_create_docket_tables.php', $directory.'/migrations/2026_12_01_120000_create_docket_tables.php');
+    copy($source.'/2026_11_03_000000_add_output_to_docket_runs.php', $directory.'/migrations/2026_11_03_000000_add_output_to_docket_runs.php');
+    file_put_contents($directory.'/migrations/2026_12_02_000000_create_widgets_table.php', '<?php');
+    $publish = function () use ($registry) {
+        $registry([[], [], []]);
+        app()->register(DocketServiceProvider::class, true);
+        expect(Artisan::call('vendor:publish', ['--tag' => 'docket-migrations']))->toBe(0);
+    };
+
+    try {
+        app()->useDatabasePath($directory);
+        $publish();
+        // A later publish gets later dates, as an upgrade would.
+        travel(1)->hours();
+        $publish();
+        $undated = array_map(fn (string $path) => preg_replace('/^\d{4}_\d{2}_\d{2}_\d{6}_/', '', basename($path)), glob($directory.'/migrations/*.php'));
+        sort($undated);
+        $expected = array_map(fn (string $path) => preg_replace('/^\d{4}_\d{2}_\d{2}_\d{6}_/', '', basename($path)), glob($source.'/*.php'));
+        $expected[] = 'create_widgets_table.php';
+        sort($expected);
+
+        expect($undated)->toBe($expected)
+            ->and(file_exists($directory.'/migrations/2026_12_01_120000_create_docket_tables.php'))->toBeTrue();
+    } finally {
+        app()->useDatabasePath($database);
+        $registry($saved);
+        File::deleteDirectory($directory);
+    }
 });
 
 it('registers only the six JSON routes, the event stream, the runs list and its stream, the download redirect and the two signed output routes with web middleware and cacheable controller actions', function () {

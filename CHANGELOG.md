@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.11.11] - 2026-12-26
+
+## Publishing migrations again no longer duplicates them
+
+`vendor:publish --tag=docket-migrations` now copies only the migrations an app doesn't have yet, so upgrading with publish and migrate is safe to repeat. Nothing else changes, and the JSON contract is the same.
+
+Features affected: publishing the migrations (`--tag=docket-migrations`).
+
+### Fixed
+
+- Laravel re-dates each published migration, then decides whether a migration is already published by its original file name, which never matches a re-dated copy. Publishing `docket-migrations` after an upgrade therefore copied earlier Docket migrations again under new dates, and migrating would run them twice. Docket now offers only the migrations whose name, without its date, isn't already in `database/migrations`. If an earlier upgrade left duplicates, delete the newer copy of each Docket migration your app had already run before migrating.
+- `--force` no longer restores a Docket migration the app already has, since it isn't offered at all; delete your copy first to get Docket's again. Publishing reads only the top level of `database/migrations`, so copies in a subfolder or removed by `schema:dump --prune` are still published again.
+
 ## [0.11.10] - 2026-12-26
 
 ## Index the run-tree columns

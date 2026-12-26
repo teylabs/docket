@@ -98,9 +98,14 @@ class DocketServiceProvider extends ServiceProvider
                 __DIR__.'/../resources/views' => resource_path('views/vendor/docket'),
             ], 'docket-views');
 
-            $this->publishesMigrations([
-                __DIR__.'/../database/migrations' => database_path('migrations'),
-            ], 'docket-migrations');
+            // Publishing re-dates each copy, so Laravel's own "already exists" check (by file name) never matches
+            // an earlier copy. Offer only migrations whose name, without its date, the app doesn't have yet.
+            $undated = fn (string $path) => preg_replace('/^\d{4}_\d{2}_\d{2}_\d{6}_/', '', basename($path));
+            $published = array_map($undated, glob(database_path('migrations/*.php')) ?: []);
+            $this->publishesMigrations(collect(glob(__DIR__.'/../database/migrations/*.php') ?: [])
+                ->reject(fn (string $file) => in_array($undated($file), $published, true))
+                ->mapWithKeys(fn (string $file) => [$file => database_path('migrations/'.basename($file))])
+                ->all(), 'docket-migrations');
         }
     }
 }
